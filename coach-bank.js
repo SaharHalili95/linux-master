@@ -1,4 +1,4 @@
-/* global S, T, I18N, el, tr, t, SKILL, coachWeak, coachName, Shell, homeFixture, coachConcepts, coachConceptsOfLine, coachConfusion, coachContrast, CONTRAST, contrastConcepts, coachDay, shuffleWith */
+/* global S, T, I18N, el, tr, t, SKILL, coachWeak, coachName, coachTouches, Shell, homeFixture, coachConcepts, coachConceptsOfLine, coachConfusion, coachContrast, CONTRAST, contrastConcepts, coachDay, shuffleWith */
 // More exercises for the coach's review stages, so a stage is never left short where the course has few exercises on
 // a concept. Three sources, every one checked in the simulator before a learner sees it:
 // - "find the mistake": the learner's own wrong command, given back to fix;
@@ -96,6 +96,14 @@ const COACH_BANK = [
   { accept: ['mv readme.txt docs/'], prompt: T('העבירו את readme.txt לתוך התיקייה docs, כך שלא יישאר בתיקיית הבית.', 'Move readme.txt into the docs folder, so it no longer stays in the home folder.') },
   { accept: ['echo "buy bread" >> notes.txt'], prompt: T('ב־notes.txt יש שלוש משימות. הוסיפו בסופו את השורה buy bread, בלי למחוק את מה שיש בו.', 'notes.txt holds three tasks. Add the line buy bread at its end, without erasing what is in it.') },
   { accept: ['echo hello > greet.txt'], prompt: T('צרו קובץ חדש בשם greet.txt שכתוב בו hello.', 'Create a new file named greet.txt that says hello.') },
+  { accept: ['cat docs/todo.txt'], prompt: T('בתיקייה docs יש את todo.txt עם שתי משימות. הציגו אותו מתיקיית הבית, בלי לעבור לתיקייה אחרת.', 'The docs folder holds todo.txt with two tasks. Show it from the home folder, without moving to another folder.') },
+  { accept: ['ls photos'], prompt: T('בתיקייה photos יש שתי תמונות. הציגו את רשימת הקבצים שבה מתיקיית הבית.', 'The photos folder holds two pictures. List its files from the home folder.') },
+  { accept: ['cp docs/todo.txt projects/'], prompt: T('העתיקו את todo.txt מהתיקייה docs לתוך התיקייה projects.', 'Copy todo.txt from the docs folder into the projects folder.') },
+  { accept: ['ls -l notes.txt'], prompt: T('ב־notes.txt יש שלוש משימות. הציגו את ההרשאות, הבעלים והגודל שלו.', 'notes.txt holds three tasks. Show its permissions, owner and size.') },
+  { accept: ['chmod +x projects/app.py'], prompt: T('הקובץ projects/app.py הוא תוכנית קטנה. תנו לו הרשאת הרצה.', 'The file projects/app.py is a small program. Give it permission to run.') },
+  { accept: ['chmod 600 notes.txt'], prompt: T('קבעו שרק אתם תוכלו לקרוא ולכתוב את notes.txt, ושלאף אחד אחר לא תהיה בו שום הרשאה.', 'Make notes.txt readable and writable by you alone, with no permission for anyone else.') },
+  { accept: ['grep "server started" logs/app.log'], prompt: T('ב־logs/app.log מצאו את השורות שכתוב בהן server started, שתי מילים עם רווח ביניהן.', 'In logs/app.log find the lines that say server started, two words with a space between them.') },
+  { accept: ['mkdir "my files"'], prompt: T('צרו תיקייה בשם my files, עם רווח בתוך השם.', 'Create a folder named my files, with a space in the name.') },
   { accept: ['mkdir -p projects/web/css'], prompt: T('בתוך projects צרו את התיקייה web, ובתוכה את התיקייה css, בפקודה אחת.', 'Inside projects create the folder web, and inside it the folder css, in one command.') },
 ].map((x, i) => ({ ...x, type: 'scenario', uid: `bank:${i}`, fx: homeFixture, bank: true }));
 
@@ -110,7 +118,7 @@ function coachExtras(concepts, { pool, teach }) {
     for (const ex of pool) if (coachConcepts(ex).focus.includes(c)) extras.recall.push(...coachVariants(ex, c, pool));
     for (const ex of COACH_BANK) {
       const has = coachConcepts(ex).all;
-      if (has.includes(c) && has.filter(x => x.startsWith('cmd:')).every(x => taught.has(x))) { extras.produce.push(ex); extras.recall.push(...coachVariants(ex, c, pool)); }
+      if (coachTouches(ex, c) && has.filter(x => x.startsWith('cmd:')).every(x => taught.has(x))) { extras.produce.push(ex); extras.recall.push(...coachVariants(ex, c, pool)); }
     }
   }
   return extras;
@@ -135,7 +143,7 @@ function coachRecheckItems({ pool, teach }, today = coachDay()) {
   const out = [];
   for (const c of due) {
     const extras = coachExtras([c], { pool, teach });
-    const typed = [...pool, ...extras.produce.filter(e => !e.fix)].filter(e => ['scenario', 'terminal'].includes(e.type) && coachConcepts(e).focus.includes(c) && !S.mistakes.includes(e.uid));
+    const typed = [...pool, ...extras.produce.filter(e => !e.fix)].filter(e => ['scenario', 'terminal'].includes(e.type) && coachTouches(e, c) && !S.mistakes.includes(e.uid));
     const pick = typed[Math.floor(Math.random() * typed.length)];
     if (pick) out.push({ ...pick, recheck: c });
   }

@@ -22,7 +22,8 @@ test('every hand-written bank exercise runs cleanly, names its file and practise
     expect(b.err, b.line).toBe('');
     expect(b.cmds.length, b.line).toBeGreaterThan(0);
     expect(b.taught, `${b.line}: every command in it has a teach card`).toBe(true);
-    for (const f of b.files) { expect(b.he, `${b.line} names ${f} in Hebrew`).toContain(f.replace(/\/$/, '')); expect(b.en).toContain(f.replace(/\/$/, '')); }
+    // A task names every folder and file it uses, together or apart: docs/todo.txt, or the folder docs and the file todo.txt.
+    for (const f of b.files) for (const part of f.split('/').filter(Boolean)) { expect(b.he, `${b.line} names ${part} in Hebrew`).toContain(part); expect(b.en).toContain(part); }
     expect(b.he).not.toMatch(/—/);
   }
 });
