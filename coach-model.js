@@ -152,10 +152,30 @@ function coachExercise(ex) {
   const focus = all.filter(c => !given.has(c));
   return { all, focus: focus.length ? focus : all };
 }
+// The root causes a command line practises, for review stages on them: a path (cd, or an argument with / or ..),
+// permissions (chmod, chown, umask, ls -l), quoting, and the arguments cp, mv, rm and friends need. These are kept apart
+// from the concepts, so a miss elsewhere never lands on them: they weaken only through the errors that point at them.
+const COACH_ARG_CMDS = new Set(['cp', 'mv', 'rm', 'ln', 'mkdir', 'rmdir', 'touch']);
+function coachRootsOf(line) {
+  const roots = new Set(), words = coachWords(String(line || ''));
+  let cmd = '';
+  for (const w of words) {
+    if (w.op) { if (['|', '||', '&&', ';'].includes(w.t)) cmd = ''; continue; }
+    if (!cmd && !/^[A-Za-z_]\w*=/.test(w.t) && w.t !== 'sudo') { cmd = w.t; if (cmd === 'cd') roots.add('path'); if (['chmod', 'chown', 'chgrp', 'umask'].includes(cmd)) roots.add('perm'); continue; }
+    if (w.quoted) { roots.add('quote'); continue; }
+    if (cmd === 'ls' && /^-\w*l/.test(w.t)) roots.add('perm');
+    if (!w.t.startsWith('-') && (/\//.test(w.t) || w.t === '..' || w.t === '~')) roots.add('path');
+    if (COACH_ARG_CMDS.has(cmd) && !w.t.startsWith('-')) roots.add('args');
+  }
+  return [...roots];
+}
+const COACH_LINES = ex => ex.type === 'terminal' ? ex.solve || [] : ex.type === 'scenario' ? [ex.accept?.[0]] : ex.type === 'tiles' ? [ex.answer] : ex.type === 'fill' ? [`${ex.before}${ex.answer}${ex.after}`] : ex.type === 'output' ? [ex.cmd || (ex.rec && typeof RECORDED === 'object' && RECORDED[ex.rec]?.cmd)] : ex.type === 'choice' && !ex.plain ? [ex.answer] : [];
+// Whether an exercise works on a concept: its focus, or a root cause its command practises.
+const coachTouches = (ex, c) => { const k = coachConcepts(ex); return k.focus.includes(c) || k.roots.includes(c); };
 const COACH_CACHE = new Map();
 function coachConcepts(ex) {
   const key = `${ex.type}|${ex.unitNo || ''}|${coachHe(ex.prompt)}|${JSON.stringify(ex.solve || ex.accept || ex.answer || ex.cmd || ex.rec || ex.pairs?.map(p => p[0]) || '')}|${coachHe(ex.text)}`;
-  if (!COACH_CACHE.has(key)) COACH_CACHE.set(key, coachExercise(ex));
+  if (!COACH_CACHE.has(key)) COACH_CACHE.set(key, { ...coachExercise(ex), roots: Array.isArray(ex.concepts) && ex.concepts.length ? [] : [...new Set(COACH_LINES(ex).filter(Boolean).map(String).flatMap(coachRootsOf))] });
   return COACH_CACHE.get(key);
 }
 
@@ -164,7 +184,8 @@ function coachConcepts(ex) {
 // answer without help, so knowing a concept means producing it, not recognising it.
 const SKILL = { seen: 0, right: 1, forgot: 2, wrong: 3, typo: 4, helped: 5, day: 6, box: 7 };
 const PRODUCE = new Set(['terminal', 'scenario', 'tiles']);
-const coachDay = (now = Date.now()) => Math.floor(now / 86400000);
+// The learner's own calendar day, so "once a day" and "tomorrow" turn over at their midnight.
+const coachDay = (now = Date.now()) => Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / 86400000);
 function coachEntry(c) { return (S.skill[c] ||= [0, 0, 0, 0, 0, 0, 0, 0]); }
 // result: { ok, kind: 'forgot' | 'wrong' | 'typo', blame: [concepts], helped, roots: [concepts], confuse: [got, want] }
 function coachRecord(ex, result) {
@@ -175,6 +196,8 @@ function coachRecord(ex, result) {
       const e = coachEntry(c); e[SKILL.seen]++; e[SKILL.right]++; e[SKILL.day] = today;
       if (result.helped) e[SKILL.helped]++; else if (PRODUCE.has(ex.type)) e[SKILL.box] = Math.min(4, e[SKILL.box] + 1);
     }
+    // A right answer also counts for the root causes it practises, once the model is tracking them.
+    for (const c of coachConcepts(ex).roots) if (S.skill[c] && !(result.roots || []).includes(c)) { const e = S.skill[c]; e[SKILL.right]++; e[SKILL.day] = today; if (!result.helped && PRODUCE.has(ex.type)) e[SKILL.box] = Math.min(4, e[SKILL.box] + 1); }
   } else {
     const blame = result.blame?.length ? result.blame : focus, kind = SKILL[result.kind] ? result.kind : 'wrong';
     for (const c of new Set([...focus, ...blame])) { const e = coachEntry(c); e[SKILL.seen]++; e[SKILL.day] = today; }
@@ -289,11 +312,11 @@ function coachBuild(concepts, { pool, teach, failed = new Set(), variant = 0, ra
     if (card) cards.push({ ...card, known: true });
     const mixUp = coachConfusion(c), contrast = mixUp && coachContrast(`cmd:${mixUp[0]}`, `cmd:${mixUp[1]}`);
     if (contrast) cards.push({ type: 'teach', known: true, cmd: `${contrast.a} / ${contrast.b}`, name: '', text: contrast.text, contrast: true });
-    const mine = all.filter(e => coachConcepts(e).focus.includes(c));
+    const mine = all.filter(e => coachTouches(e, c));
     for (const [step, types] of Object.entries(COACH_STEPS)) work[step].push(...pick(mine.filter(e => types.includes(e.type)), mix[step]));
   }
   // Short of eight, any other exercise that uses the same concepts fills the stage, typing first.
-  const size = () => work.recognise.length + work.recall.length + work.produce.length, more = all.filter(e => concepts.some(c => coachConcepts(e).all.includes(c)));
+  const size = () => work.recognise.length + work.recall.length + work.produce.length, more = all.filter(e => concepts.some(c => coachConcepts(e).all.includes(c) || coachTouches(e, c)));
   if (size() < 8) work.produce.push(...pick(more.filter(e => COACH_STEPS.produce.includes(e.type)), 8 - size()));
   if (size() < 8) work.recall.push(...pick(more.filter(e => COACH_STEPS.recall.includes(e.type)), 8 - size()));
   if (size() < 8) work.recognise.push(...pick(more.filter(e => COACH_STEPS.recognise.includes(e.type)), 8 - size()));
@@ -397,6 +420,6 @@ function learnFrom(ok) {
   }
   try { coachRecord(ex, r); } catch { /* the model never stops a lesson */ }
   if (ex.recheck) coachRechecked(ex.recheck, ok && !r.helped);
-  if (L.opts.review && ok && !r.helped && PRODUCE.has(ex.type)) for (const c of coachConcepts(ex).focus) if (S.review?.concepts.includes(c)) ((L.mastery ||= {})[c] ||= new Set()).add(ex.made || String(ex.uid).replace(/^fix:/, ''));
+  if (L.opts.review && ok && !r.helped && PRODUCE.has(ex.type)) for (const c of S.review?.concepts || []) if (coachTouches(ex, c)) ((L.mastery ||= {})[c] ||= new Set()).add(ex.made || String(ex.uid).replace(/^fix:/, ''));
   L.helped = false; L.termErrs = 0; L.roots = null;
 }
