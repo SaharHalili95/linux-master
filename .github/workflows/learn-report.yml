@@ -1,0 +1,32 @@
+name: Learning report
+
+# Every night: which exercises learners get wrong most, from the anonymous counts of the last 30 days. It is skipped
+# until the owner sets the LEARN_DATA_URL variable and the LEARN_DATA_READ_KEY secret. The report is on the run's page.
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    if: vars.LEARN_DATA_URL != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+    env:
+      HOME: /root
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Build the report
+        env:
+          LEARN_DATA_URL: ${{ vars.LEARN_DATA_URL }}
+          LEARN_DATA_READ_KEY: ${{ secrets.LEARN_DATA_READ_KEY }}
+        run: node learn-report.js >> "$GITHUB_STEP_SUMMARY"

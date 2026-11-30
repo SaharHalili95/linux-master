@@ -24,7 +24,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="stylesheet" href="fonts.css?v=p101">
-  <link rel="stylesheet" href="styles.css?v=p107">
+  <link rel="stylesheet" href="styles.css?v=p108">
   <link rel="stylesheet" href="character.css?v=character1">
   <link rel="stylesheet" href="avatar-options.css?v=1">
   <link rel="stylesheet" href="gameplay.css?v=2">
@@ -73,6 +73,8 @@
         <section class="card game-panel" aria-labelledby="mockMedalsTitle"><h2 id="mockMedalsTitle">מדליות מבחני דמה</h2><p id="mockMedalsHelp"></p><div id="mockMedals" class="game-medals"></div></section>
         <div class="card settings">
           <label class="switch"><input type="checkbox" id="soundToggle"><span data-i18n="sound">צלילים</span></label>
+          <label class="switch"><input type="checkbox" id="shareToggle" aria-describedby="shareHelp"><span data-i18n="shareData">לשתף נתוני למידה אנונימיים</span></label>
+          <p class="share-help" id="shareHelp" data-i18n="shareHelp">כדי לשפר את השיעורים נשלחות פעם ביום ספירות: כמה פעמים כל תרגיל נענה נכון או לא, ופקודה שגויה כשהיא פקודה בלבד. בלי שם, חשבון או מזהה.</p>
           <button type="button" class="btn ghost" id="backupBtn" data-i18n="backup">שמירת גיבוי</button>
           <button type="button" class="btn ghost" id="restoreBtn" data-i18n="restore">שחזור מגיבוי</button>
           <input type="file" id="restoreFile" accept=".json,application/json" hidden>
@@ -166,7 +168,7 @@
 
   <canvas id="confetti" class="confetti" hidden></canvas>
   <div id="toast" class="toast" role="status"></div>
-  <script defer src="i18n.js?v=p108"></script>
+  <script defer src="i18n.js?v=p109"></script>
   <script defer src="units.js?v=p101"></script>
   <script defer src="lessons.js?v=p101"></script>
   <script defer src="world.js?v=retina3"></script>
@@ -176,8 +178,8 @@
   <script defer src="avatar-options.js?v=2"></script>
   <script defer src="game-progress.js?v=2"></script>
   <script defer src="story-missions.js?v=1"></script>
-  <script defer src="app.js?v=p108"></script>
+  <script defer src="app.js?v=p109"></script>
   <script defer src="character.js?v=gameplay3"></script>
-  <script defer src="course-start.js?v=coach8"></script>
+  <script defer src="course-start.js?v=coach9"></script>
 </body>
 </html>
