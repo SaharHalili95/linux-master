@@ -1353,6 +1353,8 @@ test('the live coach says after each command what happened, without naming the r
   await page.locator('.term-key.restart').click();
   await expect(coach).toBeHidden();
   await run('ls');
+  await expect(coach, 'looking around is not a wrong command').toContainText('טוב שבדקתם מה יש');
+  await run('echo hi');
   await expect(coach).toContainText('המשימה עוד לא בוצעה. קראו שוב');
   await run('rm notes.txt');
   await expect(coach).toContainText('זו הפקודה הנכונה');

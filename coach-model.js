@@ -199,7 +199,7 @@ function coachRecord(ex, result) {
     // A right answer also counts for the root causes it practises, once the model is tracking them.
     for (const c of coachConcepts(ex).roots) if (S.skill[c] && !(result.roots || []).includes(c)) { const e = S.skill[c]; e[SKILL.right]++; e[SKILL.day] = today; if (!result.helped && PRODUCE.has(ex.type)) e[SKILL.box] = Math.min(4, e[SKILL.box] + 1); }
   } else {
-    const blame = result.blame?.length ? result.blame : focus, kind = SKILL[result.kind] ? result.kind : 'wrong';
+    const blame = result.quiet ? [] : result.blame?.length ? result.blame : focus, kind = SKILL[result.kind] ? result.kind : 'wrong';
     for (const c of new Set([...focus, ...blame])) { const e = coachEntry(c); e[SKILL.seen]++; e[SKILL.day] = today; }
     for (const c of blame) { const e = coachEntry(c); e[SKILL[kind]]++; e[SKILL.box] = kind === 'typo' ? e[SKILL.box] : kind === 'forgot' ? 0 : Math.max(0, e[SKILL.box] - 1); }
   }
@@ -218,6 +218,11 @@ function coachBlame(miss, typedLine, wantLine) {
   if (miss.kind === 'noCmd') return { kind: 'forgot', blame: wantCmd ? [wantCmd] : [] };
   if (miss.kind === 'otherCmd') return { kind: 'forgot', blame: wantCmd ? [wantCmd] : [], confuse: gotCmd && wantCmd ? [gotCmd.slice(4), wantCmd.slice(4)] : null };
   const had = new Set(coachConceptsOfLine(typedLine)), lacking = coachConceptsOfLine(wantLine).filter(c => !had.has(c));
+  // Only the words that made the answer wrong are blamed. A wrong file name has no concept: nothing is blamed then.
+  if (Array.isArray(miss.wantWords)) {
+    const hit = lacking.filter(c => miss.wantWords.some(w => c === `op:${w}` || c === `cmd:${w}` || c.endsWith(` ${w}`)));
+    return { kind: 'wrong', blame: hit, quiet: !hit.length };
+  }
   return { kind: 'wrong', blame: lacking.length ? lacking : coachConceptsOfLine(wantLine).filter(c => !c.startsWith('cmd:')) };
 }
 
