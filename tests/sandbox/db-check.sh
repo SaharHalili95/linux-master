@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs supabase/migrations against a throwaway Postgres with a small stand-in for Supabase's auth schema,
-# and checks that one learner can never read, change or delete another learner's data.
+# and checks that one learner can never read, change or delete another learner's data, and that the anonymous
+# learning counts can only be added, never read, changed or deleted, from the page.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 name=lm-db-check-$$
@@ -14,7 +15,7 @@ create schema auth; grant usage on schema auth to anon, authenticated;
 create table auth.users (id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
 SQL
-sql < supabase/migrations/20261108000000_accounts.sql
+for m in supabase/migrations/*.sql; do sql < "$m"; done
 A=00000000-0000-0000-0000-00000000000a; B=00000000-0000-0000-0000-00000000000b
 sql -c "insert into auth.users values ('$A'), ('$B')"
 fails=0
@@ -34,4 +35,13 @@ check "oversized progress is refused" authenticated "$A" "update progress set st
 as authenticated "$A" "select delete_my_account()" >/dev/null
 check "deleting removes the account" postgres "" "select count(*) from auth.users where id='$A'" 0
 check "deleting removes the learner's data" postgres "" "select (select count(*) from learners)||'/'||(select count(*) from progress)" "1/1"
+E="insert into coach_events (day, uid, tries, \"right\", typo, cmds) values"
+check "anyone can add a day's counts" anon "" "$E ('2026-12-01', 'u2-L1.3', 4, 2, 1, '{\"cat notes.txt\"}') returning 1" 1
+check "no one can read the counts from the page" anon "" "select count(*) from coach_events" "*permission denied*"
+check "a signed-in learner cannot read them either" authenticated "$B" "select count(*) from coach_events" "*permission denied*"
+check "counts cannot be changed" anon "" "update coach_events set tries=9" "*permission denied*"
+check "counts cannot be deleted" anon "" "delete from coach_events" "*permission denied*"
+check "an id that is not an exercise id is refused" anon "" "$E ('2026-12-01', 'me@mail.com <x>', 1, 0, 0, '{}')" "*check constraint*"
+check "more than three commands are refused" anon "" "$E ('2026-12-01', 'L0.1', 1, 0, 0, '{a,b,c,d}')" "*check constraint*"
+check "huge counts are refused" anon "" "$E ('2026-12-01', 'L0.1', 5000, 0, 0, '{}')" "*check constraint*"
 [ "$fails" = 0 ] && echo "ALL PASSED" || { echo "$fails FAILED"; exit 1; }

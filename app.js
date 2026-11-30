@@ -54,7 +54,7 @@ const code = text => { const c = el('code', 'cmd', text); c.dir = 'ltr'; return 
 const TRACK_NAMES = { L: 'LPIC-1', R: 'RHCSA', F: 'LFCS', E: 'Linux Essentials', S: 'SUSE SCA', C: 'CompTIA Linux+' };
 const TRACK_SHORT = { ...TRACK_NAMES, E: 'Essentials', C: 'Linux+' };
 const MAX_LIVES = 5, LIFE_MS = 30 * 60 * 1000, LIFE_GEMS = 20;
-const DEFAULTS = { avatarForm: 'core', avatarFormUpdatedAt: 0, avatarStyle: 'auto', avatarUpdatedAt: 0, xp: 0, gems: 0, done: [], streak: 0, lastDay: null, days: [], mistakes: [], skipped: [], sound: true, quests: {}, layout: {}, reports: [], track: '', lives: MAX_LIVES, livesAt: 0 };
+const DEFAULTS = { avatarForm: 'core', avatarFormUpdatedAt: 0, avatarStyle: 'auto', avatarUpdatedAt: 0, xp: 0, gems: 0, done: [], streak: 0, lastDay: null, days: [], mistakes: [], skipped: [], sound: true, shareData: true, quests: {}, layout: {}, reports: [], track: '', lives: MAX_LIVES, livesAt: 0 };
 // Saved state can be stale or hand-edited; keep only fields of the expected type.
 // The coach's model: [seen, right, forgot, wrong, typo, helped, day, box] per concept, and how often one command was
 // typed where another was needed.
@@ -80,6 +80,7 @@ function loadState(raw) {
   for (const key of ['done', 'days', 'mistakes', 'skipped']) if (Array.isArray(saved[key])) S[key] = saved[key].filter(x => typeof x === 'string');
   if (typeof saved.lastDay === 'string') S.lastDay = saved.lastDay;
   if (typeof saved.sound === 'boolean') S.sound = saved.sound;
+  if (typeof saved.shareData === 'boolean') S.shareData = saved.shareData;
   S.avatarForm = ['core', 'scout', 'guardian'].includes(saved.avatarForm) ? saved.avatarForm : 'core';
   if (S.avatarForm === saved.avatarForm && Number.isSafeInteger(saved.avatarFormUpdatedAt) && saved.avatarFormUpdatedAt >= 0) S.avatarFormUpdatedAt = saved.avatarFormUpdatedAt;
   S.avatarStyle = ['auto', 'mint', 'cyan', 'violet'].includes(saved.avatarStyle) ? saved.avatarStyle : 'auto';
@@ -1262,7 +1263,7 @@ function renderProfile() {
   // What the coach knows lives with its model, which arrives after the first screen.
   if (typeof renderCoachKnows === 'function') renderCoachKnows($('coachKnows')); else shellLoad.then(() => renderCoachKnows($('coachKnows')), () => {});
   $('pXp').textContent = S.xp; $('pStreak').textContent = liveStreak(); $('pLessons').textContent = S.done.filter(k => /(^|-)L\d$/.test(k)).length; $('pGems').textContent = S.gems;
-  $('soundToggle').checked = S.sound; $('profileMascot').innerHTML = mascot('happy');
+  $('soundToggle').checked = S.sound; $('shareToggle').checked = S.shareData !== false; $('profileMascot').innerHTML = mascot('happy');
 }
 
 // ---------- Effects ----------
@@ -1297,6 +1298,7 @@ $('buyLife').onclick = () => { if (S.gems < LIFE_GEMS || S.lives >= MAX_LIVES) r
 $('earnLife').onclick = () => startTrivia(true);
 setInterval(renderTop, 30000);
 $('soundToggle').onchange = e => { S.sound = e.target.checked; save(); };
+$('shareToggle').onchange = e => { S.shareData = e.target.checked; if (!S.shareData && typeof learnStop === 'function') learnStop(); save(); };
 // Progress lives only in this browser, so a backup file can carry it to another device or a reinstall.
 async function saveBackup() {
   const name = `linux-master-learn-${dayKey()}.json`;

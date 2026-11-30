@@ -32,11 +32,19 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Prepare site files
+        env:
+          LEARN_DATA_URL: ${{ vars.LEARN_DATA_URL }}
+          LEARN_DATA_KEY: ${{ vars.LEARN_DATA_KEY }}
         run: |
           mkdir _site
-          cp index.html legal.html styles.css character.css avatar-options.css gameplay.css loading.css fonts.css shell.js app.js character.js world-characters.js character-art.js avatar-options.js game-progress.js story-missions.js course-start.js course-ready.js sync.js coach-model.js coach-bank.js world.js i18n.js units.js lessons.js recorded.js manifest.webmanifest sw.js icon-180.png icon-192.png icon-512.png og.jpg _site/
+          cp index.html legal.html styles.css character.css avatar-options.css gameplay.css loading.css fonts.css shell.js app.js character.js world-characters.js character-art.js avatar-options.js game-progress.js story-missions.js course-start.js course-ready.js sync.js coach-model.js coach-bank.js learn-data.js world.js i18n.js units.js lessons.js recorded.js manifest.webmanifest sw.js icon-180.png icon-192.png icon-512.png og.jpg _site/
           cp -r data fonts character-art recorded parts classic prototype _site/
           touch _site/.nojekyll
+          # The anonymous learning data goes to Supabase only once the owner sets these two repository variables.
+          if [[ "$LEARN_DATA_URL" =~ ^https://[a-z0-9]+\.supabase\.co$ && "$LEARN_DATA_KEY" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            sed -i "s|const LEARN_DATA = { url: '', key: '' };|const LEARN_DATA = { url: '$LEARN_DATA_URL', key: '$LEARN_DATA_KEY' };|" _site/learn-data.js
+            grep -q "$LEARN_DATA_URL" _site/learn-data.js
+          fi
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v4
         with:

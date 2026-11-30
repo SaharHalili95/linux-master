@@ -413,6 +413,7 @@ function finishReview() {
 // to the right one counts as the wrong option, not as a typo.
 function learnFrom(ok) {
   const ex = L.ex, r = { ok, helped: !!L.helped || (L.termErrs || 0) >= 2, roots: [...(L.roots || [])] };
+  let typed = '';
   if (!ok) {
     const picked = { choice: !ex.plain && [L.value, ex.answer], sentence: [L.value, ex.answer], tiles: [L.value, ex.answer], fill: [`${ex.before}${L.value}${ex.after}`, `${ex.before}${ex.answer}${ex.after}`] }[ex.type];
     const miss = picked ? (picked[0] != null && explainMiss([String(picked[0])], [String(picked[1])])) : typedMiss(ex);
@@ -422,7 +423,9 @@ function learnFrom(ok) {
     const one = v => /^[a-z][\w.+-]*$/.test(String(v ?? '')) && isCommand(String(v));
     if (picked && one(L.value) && one(ex.answer) && L.value !== ex.answer) Object.assign(r, { kind: 'forgot', blame: [`cmd:${ex.answer}`], confuse: [L.value, ex.answer] });
     if (!picked && typeof coachSlip === 'function') coachSlip(ex, miss, r.blame?.[0] || coachConcepts(ex).focus[0]);
+    if (!picked) typed = miss?.got || '';
   }
+  try { if (typeof learnCount === 'function') learnCount(ex, r, typed); } catch { /* counting never stops a lesson */ }
   try { coachRecord(ex, r); } catch { /* the model never stops a lesson */ }
   if (ex.recheck) coachRechecked(ex.recheck, ok && !r.helped);
   if (L.opts.review && ok && !r.helped && PRODUCE.has(ex.type)) for (const c of S.review?.concepts || []) if (coachTouches(ex, c)) ((L.mastery ||= {})[c] ||= new Set()).add(ex.made || String(ex.uid).replace(/^fix:/, ''));
