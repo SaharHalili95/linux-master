@@ -584,7 +584,7 @@ function coachNote(ex, sh, log, cmd, text, wasDone, unsupported) {
   let done = false; try { done = !!ex.goal(sh, log); } catch { done = false; }
   if (done) return { done, note: ex.ask ? t('coachAsk') : wasDone ? t('coachAlready') : text ? t('coachDone') : `${t('coachDone')} ${t('coachSilent')}` };
   // The error still counts when a near typo is what the note names, but then the typo, not the error, is the gap.
-  const typo = typoIn([cmd], ex.solve), known = COACH_ERRORS.find(([re]) => re.test(text || ''));
+  const typo = realTypo(typoIn([cmd], ex.solve)), known = COACH_ERRORS.find(([re]) => re.test(text || ''));
   if (typo) return { done, note: t('coachTypo', typo.got), err: known?.[1], typo: true };
   if (known) return { done, note: t(known[1]), err: known[1] };
   // A command that ran and changed nothing the task checks: say whether it is a right step, the right command with
@@ -594,6 +594,7 @@ function coachNote(ex, sh, log, cmd, text, wasDone, unsupported) {
     const name = cmd.split(/\s+/)[0];
     const flat = s => s.trim().replace(/\s+/g, ' ');
     if (ex.solve.some(s => flat(s) === flat(cmd))) return { done, note: t('coachStep') };
+    if (!names.has(name) && ['ls', 'pwd', 'tree', 'file'].includes(name)) return { done, note: t('coachLooked') };
     return { done, note: names.has(name) ? t('coachRightCmd', name) : t('coachNotYet') };
   }
   return { done, note: '' };
@@ -608,14 +609,16 @@ function cmdInfo(name) {
 // Editor keys such as dd, yy or :wq have teach cards too, so a taught name counts only when it looks like a program.
 const isCommand = name => REAL_COMMANDS.has(name) || (typeof COMMANDS === 'object' && Object.hasOwn(COMMANDS, name)) || (/^[a-z][\w.+-]{2,}$/.test(name) && !!cmdInfo(name));
 // After a wrong typed answer: which right answer it was closest to, and in words what differs, word by word.
-function explainMiss(typed, answers) {
+// judge(line, index), when given, says whether a solution line with one word changed still solves the task, so a
+// difference that changes nothing (quotes around a plain word, >> on a new file) is never called a mistake.
+function explainMiss(typed, answers, judge = null) {
   typed = typed.map(c => straightQuotes(c).trim()).filter(Boolean);
   if (!typed.length) return null;
   let best;
   for (const [line, want] of answers.entries()) for (const got of typed) {
     const d = editDistance(got, want); if (!best || d < best.d) best = { d, got, want, line };
   }
-  const typo = typoIn([best.got], [best.want]);
+  const typo = realTypo(typoIn([best.got], [best.want]));
   const seen = { got: best.got, want: best.want };
   if (typo) return { ...seen, kind: 'typo', wantWord: typo.want, line: best.line, mark: { ...typo, line: best.line }, note: t('typo', typo.got, typo.want) };
   const words = s => s.split(/\s+/), g = words(best.got), w = words(best.want);
@@ -626,7 +629,17 @@ function explainMiss(typed, answers) {
     const info = cmdInfo(g[0]);
     return { ...seen, kind: 'otherCmd', line: best.line, mark: { line: best.line, at: [0, w[0].length] }, note: [t('missOtherCmd', g[0], w[0]), info && t('missDoes', g[0], info)].filter(Boolean).join('\n') };
   }
-  const missing = w.filter(x => !g.includes(x)), extra = g.filter(x => !w.includes(x));
+  const bare = s => s.replace(/^(["'])(.*)\1$/, '$2');
+  // Same number of words: compare them in place, and keep only the ones that matter.
+  if (g.length === w.length) {
+    let diffs = w.map((_, i) => i).filter(i => bare(g[i]) !== bare(w[i]));
+    if (judge && diffs.length) { const matter = diffs.filter(i => { try { return !judge(w.map((x, j) => (j === i ? g[i] : x)).join(' '), best.line); } catch { return true; } }); if (matter.length) diffs = matter; }
+    if (diffs.length) {
+      const from = w.slice(0, diffs[0]).join(' ').length + (diffs[0] ? 1 : 0);
+      return { ...seen, kind: 'parts', wantWords: diffs.map(i => w[i]), line: best.line, mark: { line: best.line, at: [from, from + w[diffs[0]].length] }, note: [t('missSameCmd', g[0]), ...diffs.map(i => t('missInstead', g[i], w[i]))].join(' ') };
+    }
+  }
+  const missing = w.filter(x => !g.some(y => bare(y) === bare(x))), extra = g.filter(x => !w.some(y => bare(y) === bare(x)));
   let at = null;
   if (missing.length) {
     const i = w.indexOf(missing[0]); let j = i; while (j + 1 < w.length && missing.includes(w[j + 1])) j++;
@@ -635,10 +648,22 @@ function explainMiss(typed, answers) {
   const parts = missing.length === 1 && extra.length === 1 ? [t('missInstead', extra[0], missing[0])]
     : [missing.length && t('missLacks', missing.join(' ')), extra.length && t('missExtra', extra.join(' '))].filter(Boolean);
   if (!parts.length) parts.push(t('missOrder'));
-  return { ...seen, kind: 'parts', line: best.line, mark: at && { line: best.line, at }, note: [t('missSameCmd', g[0]), ...parts].join(' ') };
+  return { ...seen, kind: 'parts', wantWords: missing, line: best.line, mark: at && { line: best.line, at }, note: [t('missSameCmd', g[0]), ...parts].join(' ') };
 }
 function typedMiss(ex) {
-  return ex.type === 'terminal' && L.term ? explainMiss(L.term.log.map(l => l.cmd), ex.solve) : ex.type === 'scenario' ? explainMiss([L.value || ''], ex.accept) : null;
+  if (ex.type === 'terminal' && L.term) {
+    // A terminal task is solved when its goal holds: run the solution with one word changed and ask the goal.
+    const judge = (line, i) => { const sh = new Shell(ex.fx()), log = []; for (const c of ex.setup || []) sh.run(c); ex.solve.forEach((s, j) => { const cmd = j === i ? line : s, r = sh.run(cmd); log.push({ cmd, out: (r.out + r.err).replace(/\n$/, '') }); }); return !!ex.goal(sh, log); };
+    return explainMiss(L.term.log.map(l => l.cmd), ex.solve, judge);
+  }
+  return ex.type === 'scenario' ? explainMiss([L.value || ''], ex.accept, line => sameCommand(ex, line)) : null;
+}
+// A near miss is a typo only when what was typed is not itself a real option or command: -v for -c, or cat for cut,
+// is a different choice with its own meaning, so the feedback names it as one.
+function realTypo(typo) {
+  if (!typo) return null;
+  const flag = w => /^-{1,2}[A-Za-z]/.test(w), cmd = w => /^[a-z][\w.+-]*$/.test(w) && isCommand(w);
+  return (flag(typo.got) && flag(typo.want)) || (cmd(typo.got) && cmd(typo.want)) ? null : typo;
 }
 function setFoot(mode, title = '',{ label = '', sol = '', note = '', mark = null } = {}) {
   const foot = $('foot'); foot.className = `lesson-foot ${mode}`;
@@ -664,6 +689,8 @@ function reportUrl() {
 }
 function onFootButton() {
   if (L.answered || L.ex.type === 'teach') { L.answered = false; return next(); }
+  // On a phone it is easy to type a command and press Check instead of Enter: the command runs first.
+  if (L.ex.type === 'terminal') L.term?.runPending?.();
   const r = CHECK[L.ex.type](L.ex, L.value);
   answer(r.ok, r.solution, r.why);
 }
@@ -1051,6 +1078,7 @@ function mountTerminal(root, ex, sh, onRun = () => {}, shown = []) {
   keys.append(key('term-key kb', 'Tab', tab, 'keyTab'), restart, key('term-key kb', '↑', () => recall(-1), 'keyUp'), key('term-key kb', '↓', () => recall(1), 'keyDown'));
   box.append(keys);
   form.onsubmit = e => { e.preventDefault(); run(); };
+  L.term.runPending = () => { if (straightQuotes(input.value).trim()) run(); };
   function run() {
     const cmd = straightQuotes(input.value).trim(); input.value = ''; grow(); if (!cmd || L.answered) return;
     const row = el('div', 'term-line'); row.append(el('span', 'ps1', promptFor(sh.cwd)), el('span', 'typed', cmd)); out.append(row);
