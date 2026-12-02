@@ -10,6 +10,10 @@ const COACH_OPS = ['2>&1', '&>', '&&', '||', '2>>', '2>', '>>', '|', ';', '>', '
 const COACH_JOIN = new Set(['|', '||', '&&', ';']);
 const COACH_SKIP = new Set(['then', 'else', 'do', 'time', '!', '{', '}', '(', ')', 'fi', 'done', 'esac']);
 const COACH_KEYWORDS = new Set(['if', 'for', 'while', 'until', 'case', 'elif']);
+// GNU hello: a demo package the course installs and runs to show a package works, not a command to learn.
+const COACH_DEMO = new Set(['hello']);
+const COACH_BUILTINS = new Set(['source', 'export', 'alias', 'unalias', 'unset', 'read', 'set', 'declare', 'local', 'return', 'exit', 'type', 'hash', 'sudo', '[', '[[', './script']);
+const coachKnown = name => typeof isCommand === 'function' && isCommand(name);
 // Commands whose options are whole words after one dash: find -name, [ -eq ], test -f.
 const COACH_WORD_OPTS = new Set(['find', '[', '[[', 'test', 'iptables', 'ip6tables', 'java']);
 // Commands whose first plain word picks what they do: systemctl start, git commit, apt install.
@@ -49,26 +53,36 @@ function coachConceptsOfLine(line) {
   const key = coachKey(line); if (key) return [key];
   const found = new Set(), words = coachWords(String(line || '').trim());
   let cmd = '', expectCmd = true, skipNext = false, sub = false, loopVar = false;
-  for (const w of words) {
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
     if (w.op) { found.add(`op:${w.t}`); if (COACH_JOIN.has(w.t)) { expectCmd = true; cmd = ''; } else skipNext = true; continue; }
     if (skipNext) { skipNext = false; continue; }
     const t = w.t;
+    // $(( )) is arithmetic: no command runs and * multiplies.
+    if (!w.quoted && t.startsWith('$((')) continue;
     if (!w.quoted && t.startsWith('$(')) { found.add('sub'); for (const c of coachConceptsOfLine(t.slice(2, -1))) found.add(c); continue; }
     if (expectCmd) {
-      if (COACH_SKIP.has(t) || /^[A-Za-z_]\w*=/.test(t)) continue;
+      if (/^[A-Za-z_]\w*=/.test(t)) { if (/\$[A-Za-z_{]/.test(t)) found.add('var'); continue; }
+      if (COACH_SKIP.has(t)) continue;
       if (t === 'sudo') { found.add('cmd:sudo'); cmd = 'sudo'; continue; }
       if (cmd === 'sudo' && /^-\w/.test(t)) { found.add(`opt:sudo ${t}`); continue; }
       // for NAME in LIST: the name is a variable and the list is arguments, until ; or do.
       if (t === 'for' || t === 'select') { found.add(`cmd:${t}`); cmd = t; expectCmd = false; loopVar = true; continue; }
       if (COACH_KEYWORDS.has(t)) { found.add(`cmd:${t}`); continue; }
       if (t === 'in' || !t) continue;
-      // A line from a config file (fstab, sudoers) has no command to name.
+      // name() { ...; }: the body's commands are what the line practises.
+      if (/^[A-Za-z_][\w-]*\(\)$/.test(t)) continue;
+      // A line from a config file (fstab, sudoers, sysctl.conf, an autofs map) has no command to name.
+      // An NFS source (nas:/export) marks a map line; a URL does not (curl https://...), except in an APT source line.
+      const configLine = words[i + 1]?.t === '=' || ['deb', 'deb-src'].includes(t) || (!coachKnown(t) && words.slice(i + 1).some(x => /^[\w.-]+:\/(?!\/)/.test(x.t)));
+      if (configLine) break;
       if (!/^([A-Za-z][\w.+-]*|\[\[?|\.\/[\w.-]+)$/.test(t)) { expectCmd = false; cmd = ''; continue; }
       if (t.startsWith('./')) { found.add('cmd:./script'); expectCmd = false; cmd = './script'; continue; }
       cmd = t; expectCmd = false; sub = COACH_SUBCMDS.has(t); found.add(`cmd:${cmd}`); continue;
     }
     if (COACH_SKIP.has(t) && ['then', 'do', 'else'].includes(t)) { expectCmd = true; cmd = ''; continue; }
     if (!w.quoted && (/^-[^-\d]/.test(t) || /^-\d+$/.test(t) || /^--[\w-]/.test(t))) {
+      if (!cmd) continue;
       if (/^-\d+$/.test(t)) found.add(`opt:${cmd} -N`);
       else if (t.startsWith('--')) found.add(`opt:${cmd} ${t.split('=')[0]}`);
       else if (COACH_WORD_OPTS.has(cmd)) found.add(`opt:${cmd} ${t}`);
@@ -106,6 +120,16 @@ function coachMentions(text) {
   for (const m of s.matchAll(/(?<![\w./-])([a-z][\w.+-]+)(?![\w/])/g)) if (taught.has(m[1])) found.add(`cmd:${m[1]}`);
   return [...found];
 }
+// A name the learner's own code defines (a function, an alias) or brings in (a sourced file, a folder added to PATH)
+// is theirs, not a command to learn.
+function coachOwnNames(lines) {
+  const text = lines.filter(Boolean).map(String);
+  const own = new Set(text.flatMap(l => [...l.matchAll(/\balias\s+([\w.-]+)=/g), ...l.matchAll(/(?:^|[;{&|]\s*)([A-Za-z_][\w-]*)\s*\(\)/g), ...l.matchAll(/\bfunction\s+([A-Za-z_][\w-]*)/g)].map(m => m[1])));
+  const brings = text.some(l => /(^|[;&|]\s*)(source|\.)\s+\S/.test(l) || /\bPATH=/.test(l));
+  return name => !COACH_KEYWORDS.has(name) && !COACH_BUILTINS.has(name) && (own.has(name) || COACH_DEMO.has(name) || (brings && !coachKnown(name) && !coachTaught().has(name)));
+}
+// Drops the commands, and their options, that are the learner's own names.
+const coachNotOwn = (concepts, mine) => concepts.filter(c => !/^(cmd|opt):/.test(c) || !mine(c.slice(4).split(' ')[0]));
 const coachHe = v => (v && typeof v === 'object' ? v.he : v) || '';
 // What an exercise practises. `focus` is the part the learner had to supply, when the exercise gives the rest.
 function coachExercise(ex) {
@@ -115,10 +139,9 @@ function coachExercise(ex) {
   let mention = coachHe(ex.prompt);
   switch (ex.type) {
     case 'terminal': {
-      // A name the task defines with alias is the learner's own word, so its uses count as alias.
-      const own = new Set((ex.solve || []).flatMap(l => [...String(l).matchAll(/\balias\s+([\w.-]+)=/g)].map(m => m[1])));
-      const found = (ex.solve || []).flatMap(coachConceptsOfLine).filter(c => !own.has(c.slice(4)) || !c.startsWith('cmd:'));
-      return { all: [...new Set(found)], focus: [...new Set(found)] };
+      const found = [...new Set(coachNotOwn((ex.solve || []).flatMap(coachConceptsOfLine), coachOwnNames(ex.solve || [])))];
+      if (!found.length && ex.unitNo) found.push(`unit:${ex.unitNo}`);
+      return { all: found, focus: [...found] };
     }
     case 'scenario': lines.push(ex.accept?.[0]); break;
     case 'tiles': lines.push(ex.answer); break;
@@ -145,7 +168,7 @@ function coachExercise(ex) {
   }
   // A symbol taught on its own (*, ^, [0-9], ~) is the same item a match exercise pairs it with.
   const item = l => { const found = coachConceptsOfLine(l); return found.length || String(l).length > 24 ? found : [`item:${String(l).trim()}`]; };
-  let all = [...new Set(lines.filter(Boolean).flatMap(['teach', 'sentence', 'fill'].includes(ex.type) ? item : coachConceptsOfLine))];
+  let all = coachNotOwn([...new Set(lines.filter(Boolean).flatMap(['teach', 'sentence', 'fill'].includes(ex.type) ? item : coachConceptsOfLine))], coachOwnNames(lines));
   if (!all.length) all = coachMentions(mention);
   if (!all.length && ex.unitNo) all = [`unit:${ex.unitNo}`];
   const given = new Set(focusLines.flatMap(coachConceptsOfLine));

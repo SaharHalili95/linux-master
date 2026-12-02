@@ -29,9 +29,36 @@ test('a command line is read into the concepts it practises', async ({ page }) =
     '5dd': ['key:dd'],
     'UUID=1234-abcd /mnt/backup ext4 defaults 0 2': [],
     './backup.sh': ['cmd:./script'],
+    'net.ipv4.ip_forward = 1': [],
+    'home -rw nas:/export/home': [],
+    'mount nas:/export /mnt': ['cmd:mount'],
+    'curl -I https://example.com': ['cmd:curl', 'opt:curl -I'],
+    'deb http://archive.ubuntu.com/ubuntu noble main': [],
+    'disable = yes': [],
+    'area() { echo $(( $1 * $2 )); }': ['cmd:echo', 'op:;'],
   };
   const read = await page.evaluate(lines => Object.fromEntries(Object.keys(lines).map(l => [l, coachConceptsOfLine(l)])), lines);
   for (const [line, want] of Object.entries(lines)) expect(read[line].sort(), line).toEqual([...want].sort());
+});
+
+test("the learner's own functions, scripts and config lines are not commands to learn", async ({ page }) => {
+  await fresh(page);
+  const r = await page.evaluate(() => {
+    const cmds = solve => coachConcepts({ type: 'terminal', solve, uid: solve.join() }).all.filter(c => c.startsWith('cmd:'));
+    const all = COURSE.filter(u => u.lessons).flatMap(u => withFixture(u, [...u.lessons.flatMap(l => l.exercises), ...(u.boss?.exercises || [])]));
+    return {
+      defined: cmds(['area() { echo $(( $1 * $2 )); }', 'area 7 6']),
+      sourced: cmds(['source lib.sh', 'greet Maya']),
+      path: cmds(['PATH=$PATH:~/bin', 'hello']),
+      real: cmds(['source lib.sh', 'grep -c x notes.txt']),
+      course: [...new Set(all.flatMap(ex => coachConcepts(ex).all))].filter(c => ['cmd:greet', 'cmd:hello', 'cmd:area', 'cmd:square', 'cmd:shout', 'cmd:home', 'cmd:net.ipv4.ip_forward'].includes(c)),
+    };
+  });
+  expect(r.defined).toEqual(['cmd:echo']);
+  expect(r.sourced).toEqual(['cmd:source']);
+  expect(r.path, 'PATH=$PATH:~/bin practises a variable').toEqual([]);
+  expect(r.real, 'a real command next to a sourced file still counts').toEqual(['cmd:source', 'cmd:grep']);
+  expect(r.course).toEqual([]);
 });
 
 test('every exercise in the course is tagged, nearly all with a concept more precise than its unit', async ({ page }) => {
@@ -52,7 +79,9 @@ test('every exercise in the course is tagged, nearly all with a concept more pre
   }, everyExercise.toString());
   expect(r.untagged).toBe(0);
   expect(r.precise / r.total).toBeGreaterThan(0.97);
-  expect(r.terminalVague, 'typed exercises and matches always name what they practise').toBeLessThanOrEqual(4);
+  // The typed exercises left are lines written into a config file (fstab, an autofs map, sysctl.d, a .repo file), which
+  // name no command: they are tagged by hand with the plain choices.
+  expect(r.terminalVague, 'typed exercises and matches always name what they practise').toBeLessThanOrEqual(6);
   for (const c of r.contrast) { expect(c.known, `${c.card} names concepts the course uses`).toBe(true); expect(c.a).not.toBe(c.b); }
   expect(r.fillFocus, 'a fill-in practises the part the learner supplies').toEqual(['opt:sed -i']);
   expect(r.sentence).toEqual(['opt:[ -eq']);
