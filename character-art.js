@@ -21,5 +21,5 @@
   }
   const assetPaths = () => Object.values(characters).map(character => character.asset);
   window.worldCharacterCatalog = Object.freeze({ characters, roleFor, assetPaths });
-  window.worldCharacter = unit => `<img class="world-character-art" src="${characters[roleFor(unit)].asset}" loading="lazy" decoding="async" alt="" aria-hidden="true">`;
+  window.worldCharacter = unit => `<img class="world-character-art" src="${characters[roleFor(unit)].asset}" decoding="async" alt="" aria-hidden="true">`;
 })();

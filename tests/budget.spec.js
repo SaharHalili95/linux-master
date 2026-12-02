@@ -30,6 +30,13 @@ for (const url of ['./', './?mode=trivia']) test(`the page only talks to itself 
   expect([...hosts].filter(h => !allowed.has(h))).toEqual([]);
 });
 
+// The first screen's largest paint is the stage art, drawn once the scripts run: nothing on the way may delay it.
+test('the stage art is not lazy-loaded, and only the Hebrew fonts are preloaded', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), art = fs.readFileSync(path.join(root, 'character-art.js'), 'utf8');
+  expect(art).not.toMatch(/loading="lazy"/);
+  expect([...html.matchAll(/rel="preload" href="([^"]+)" as="font"/g)].map(m => m[1])).toEqual(['fonts/rubik-hebrew.woff2', 'fonts/secularone-hebrew.woff2']);
+});
+
 test('every file the service worker precaches exists', () => {
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const files = JSON.parse(sw.match(/const FILES = (\[[^\]]*\])/)[1].replace(/'/g, '"'));

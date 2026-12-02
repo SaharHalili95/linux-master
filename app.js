@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const STORE = 'linux-master-proto';
-const dayKey = (offset = 0) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toLocaleDateString('en-CA'); };
+// YYYY-MM-DD in the learner's own calendar. Built by hand: toLocaleDateString is slow, and this runs often at start.
+const dayKey = (offset = 0) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 // Hebrew text with commands inside: each command run becomes a left-to-right island, so it stays in one
@@ -274,12 +275,21 @@ function dockBar() {
   else document.querySelector('.app').prepend(bar);
 }
 // Lines between the path's nodes, measured after layout so they follow any screen width.
-function drawTraces() {
-  for (const list of document.querySelectorAll('#path .nodes')) {
-    list.querySelector('.traces')?.remove();
-    const box = list.getBoundingClientRect(); if (!box.width) continue;
+// A region far from the screen is not laid out (content-visibility), so its lines are drawn when it comes near.
+const traceSeen = new IntersectionObserver(entries => { const near = entries.filter(e => e.isIntersecting).map(e => e.target); if (near.length) drawTraces(near); }, { rootMargin: '1000px 0px' });
+// Every position is read before anything is written, so the page is laid out once, not once per unit.
+function drawTraces(regions = [...document.querySelectorAll('#path .region[data-traced]')]) {
+  for (const r of regions) r.dataset.traced = '1';
+  const lists = regions.flatMap(r => [...r.querySelectorAll('.nodes')]);
+  for (const list of lists) list.querySelector('.traces')?.remove();
+  const drawn = lists.map(list => {
+    const box = list.getBoundingClientRect(); if (!box.width) return null;
     const nodes = [...list.querySelectorAll('.node')].map(n => { const q = n.getBoundingClientRect(); return { x: q.left - box.left + q.width / 2, y: q.top - box.top + q.height / 2, done: n.classList.contains('done') }; });
-    const svg = nodes.slice(1).map((n, i) => `<path class="${nodes[i].done ? 'lit' : ''}" d="M${nodes[i].x} ${nodes[i].y}L${n.x} ${n.y}"/>`).join('');
+    return { list, box, nodes };
+  });
+  for (const d of drawn) {
+    if (!d) continue;
+    const { list, box, nodes } = d, svg = nodes.slice(1).map((n, i) => `<path class="${nodes[i].done ? 'lit' : ''}" d="M${nodes[i].x} ${nodes[i].y}L${n.x} ${n.y}"/>`).join('');
     list.insertAdjacentHTML('afterbegin', `<svg class="traces" width="${box.width}" height="${box.height}" aria-hidden="true">${svg}</svg>`);
   }
 }
@@ -290,7 +300,7 @@ function renderPath(append = false) {
   append = append && mounted.every((id, i) => units[i]?.unit === id);
   if (!append) {
     document.querySelector('.app').prepend(document.querySelector('.topbar'));
-    root.innerHTML = ''; root.append(worldStage());
+    traceSeen.disconnect(); root.innerHTML = ''; root.append(worldStage());
   }
   $('trackName').textContent = TRACK_SHORT[S.track] || t('trackAll');
   const order = units.filter(u => !u.locked).flatMap(unitNodes);
@@ -332,6 +342,7 @@ function renderPath(append = false) {
     });
     region.append(list);
   }
+  for (const r of root.querySelectorAll('.region')) traceSeen.observe(r);
   drawTraces();
   renderTop();
   if (!append) { paintStage(+root.querySelector('.region')?.dataset.part, false); dockBar(); }
@@ -383,7 +394,7 @@ function openPop(anchor, n, state) {
 }
 function showPop(anchor, pop) {
   pop.setAttribute('aria-label', pop.querySelector('h3')?.textContent || t('pathLabel'));
-  anchor.parentElement.append(pop); anchor.parentElement.classList.add('open');
+  anchor.parentElement.append(pop); anchor.parentElement.classList.add('open'); anchor.closest('.region')?.classList.add('popped');
   requestAnimationFrame(() => {
     if (!pop.isConnected) return;
     const action = pop.querySelector('.btn.primary'), nav = document.querySelector('.tabbar');
@@ -394,7 +405,7 @@ function showPop(anchor, pop) {
   setTimeout(() => document.addEventListener('click', outside), 0);
 }
 function outside(e) { if (!e.target.closest('#pop') && !e.target.closest('.node, .skip-btn')) closePop(); }
-function closePop() { $('pop')?.parentElement.classList.remove('open'); $('pop')?.remove(); document.removeEventListener('click', outside); }
+function closePop() { $('pop')?.closest('.region')?.classList.remove('popped'); $('pop')?.parentElement.classList.remove('open'); $('pop')?.remove(); document.removeEventListener('click', outside); }
 function openChest(key) {
   closePop(); S.gems += 15; if (!S.done.includes(key)) S.done.push(key); S.skipped = S.skipped.filter(k => k !== key); save(); SFX.win(); confetti(); toast(t('gemsToast')); renderPath();
 }

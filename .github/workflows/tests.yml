@@ -97,3 +97,7 @@ jobs:
         run: npm run validate
       - name: Lighthouse (performance, accessibility, best practices, SEO)
         run: npx lhci autorun
+      # Says which metric moved when the performance score drops.
+      - name: Lighthouse metrics per run
+        if: always()
+        run: for f in .lighthouseci/lhr-*.json; do node -e "const r=require('./$f'),a=r.audits,m=k=>Math.round(a[k].numericValue);console.log('performance',r.categories.performance.score,'FCP',m('first-contentful-paint'),'LCP',m('largest-contentful-paint'),'TBT',m('total-blocking-time'),'SI',m('speed-index'),'CLS',a['cumulative-layout-shift'].numericValue.toFixed(3))"; done
