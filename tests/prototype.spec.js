@@ -4,7 +4,14 @@ const path = require('path');
 
 const SHOTS = process.env.PROTO_SHOTS;
 // The language button is labelled in the other language on purpose; everything else must match the UI language.
-const hebrewOnScreen = () => document.body.innerText.replace(document.getElementById('langBtn').innerText, '').match(/[\u0590-\u05ff]+/g);
+// Every region is laid out first: the ones far down the path are skipped (content-visibility) and have no innerText.
+const hebrewOnScreen = () => {
+  const regions = [...document.querySelectorAll('#path .region')];
+  for (const r of regions) r.style.contentVisibility = 'visible';
+  const text = document.body.innerText;
+  for (const r of regions) r.style.contentVisibility = '';
+  return text.replace(document.getElementById('langBtn').innerText, '').match(/[\u0590-\u05ff]+/g);
+};
 
 // Answers the current exercise correctly by reading the lesson state, the way a learner who knows the answer would.
 async function solve(page, lang = 'he') {
@@ -543,7 +550,8 @@ test('choosing a certification track hides the other units and keeps progress', 
   await page.goto('./');
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('linux-master-proto', JSON.stringify({ sound: false, done: ['L0', 'L1', 'c1', 'L2', 'L3', 'boss'] })); });
   await page.reload();
-  const kickers = () => page.locator('.unit-kicker').allInnerTexts().then(k => k.map(x => Number(x.match(/\d+$/)[0])));
+  // textContent: regions far down the path are not laid out yet (content-visibility), so their innerText is empty.
+  const kickers = () => page.locator('.unit-kicker').allTextContents().then(k => k.map(x => Number(x.match(/\d+$/)[0])));
   expect(await kickers()).toHaveLength(await page.evaluate(() => COURSE.length));
   await page.click('#trackBtn');
   await expect(page.locator('.track-pick [data-track="R"]')).toContainText('56');
