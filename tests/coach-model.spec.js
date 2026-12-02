@@ -41,6 +41,20 @@ test('a command line is read into the concepts it practises', async ({ page }) =
   for (const [line, want] of Object.entries(lines)) expect(read[line].sort(), line).toEqual([...want].sort());
 });
 
+test('a concept tagged by hand is practised elsewhere in the course, and only questions with no command to practise stay by unit', async ({ page }) => {
+  await fresh(page);
+  const r = await page.evaluate(everyExercise => {
+    const all = eval(`(${everyExercise})`)();
+    const auto = new Set(all.filter(e => !e.concepts).flatMap(e => [...coachConcepts(e).all, ...coachConcepts(e).roots]));
+    return {
+      orphans: all.filter(e => e.concepts).flatMap(e => e.concepts.filter(c => !auto.has(c)).map(c => `${c} in ${tr(e.prompt)}`)),
+      byUnit: all.filter(e => coachConcepts(e).all.every(c => c.startsWith('unit:'))).length,
+    };
+  }, everyExercise.toString());
+  expect(r.orphans, 'a review stage can find practice for every hand tag').toEqual([]);
+  expect(r.byUnit, 'the theory questions with no command, as approved').toBeLessThanOrEqual(27);
+});
+
 test("the learner's own functions, scripts and config lines are not commands to learn", async ({ page }) => {
   await fresh(page);
   const r = await page.evaluate(() => {
@@ -79,9 +93,7 @@ test('every exercise in the course is tagged, nearly all with a concept more pre
   }, everyExercise.toString());
   expect(r.untagged).toBe(0);
   expect(r.precise / r.total).toBeGreaterThan(0.97);
-  // The typed exercises left are lines written into a config file (fstab, an autofs map, sysctl.d, a .repo file), which
-  // name no command: they are tagged by hand with the plain choices.
-  expect(r.terminalVague, 'typed exercises and matches always name what they practise').toBeLessThanOrEqual(6);
+  expect(r.terminalVague, 'typed exercises and matches always name what they practise').toBe(0);
   for (const c of r.contrast) { expect(c.known, `${c.card} names concepts the course uses`).toBe(true); expect(c.a).not.toBe(c.b); }
   expect(r.fillFocus, 'a fill-in practises the part the learner supplies').toEqual(['opt:sed -i']);
   expect(r.sentence).toEqual(['opt:[ -eq']);
