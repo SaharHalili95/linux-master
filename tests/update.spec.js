@@ -54,10 +54,8 @@ test('installed app shows a new deploy on the next open, and still works offline
   await expect(page.locator('meta[name=deploy]')).toHaveAttribute('content', '3');
   await page.waitForFunction(() => window.learnKept, null, { timeout: 30000 });
 
-  // Offline, the page is checked once it is built: on CI's slower runners the load event sometimes never came, and
-  // the test hung for its whole two minutes, although the page itself had shown.
   await context.setOffline(true);
-  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.reload();
   await expect(page.locator('meta[name=deploy]')).toHaveAttribute('content', '3');
   await expect(page.locator('.node.current')).toBeVisible();
   await context.setOffline(false);
