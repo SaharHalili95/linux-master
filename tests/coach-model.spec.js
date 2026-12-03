@@ -171,6 +171,17 @@ test('tests feed the model too, and a saved or synced model stays valid', async 
   expect(r.ba).toEqual(r.ab);
 });
 
+test('every command the learner types has a teach card', async ({ page }) => {
+  await fresh(page);
+  const untaught = await page.evaluate(everyExercise => {
+    const all = eval(`(${everyExercise})`)();
+    const cmds = ex => coachConcepts(ex).all.filter(c => c.startsWith('cmd:')).map(c => c.split(' ')[0]);
+    const taught = new Set(all.filter(e => e.type === 'teach').flatMap(cmds));
+    return [...new Set(all.filter(e => ['terminal', 'scenario', 'tiles'].includes(e.type)).flatMap(cmds))].filter(c => !taught.has(c));
+  }, everyExercise.toString());
+  expect(untaught).toEqual([]);
+});
+
 // Writes materials/coach-concepts.md: what the model tags, and where it still falls back to the unit.
 test('the concept coverage report is up to date', async ({ page }) => {
   await fresh(page);
