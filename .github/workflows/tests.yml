@@ -16,7 +16,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, iphone-webkit, android-chrome, iphone-se]
+        project: [chromium, android-chrome, iphone-se]
+        shard: [1/1]
+        # WebKit runs the most tests and is the slowest browser, so it is split in two to stay well under the time limit.
+        include:
+          - { project: iphone-webkit, shard: 1/2 }
+          - { project: iphone-webkit, shard: 2/2 }
     # Browsers and their system libraries come preinstalled in the official image for our
     # Playwright version, so no apt step can hang or fight over the dpkg lock.
     container:
@@ -29,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
-      - run: npx playwright test --project=${{ matrix.project }} --grep-invert @part
+      - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }} --grep-invert @part
 
   # Plays the course part by part, in parallel, so adding units does not slow the browser job.
   course:
