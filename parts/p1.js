@@ -174,7 +174,7 @@ const UNIT_10 = {
       { type: 'fill', prompt: T('השלימו כדי להריץ שוב את פקודה מספר 42 מההיסטוריה', 'Fill in to run command number 42 from history again'), before: '', after: '42', options: ['!', '$', '#', '~'], answer: '!' },
     ] },
     { title: T('alias', 'alias'), exercises: [
-      { type: 'teach', cmd: 'alias', name: 'alias', text: T('נותנת שם קצר לפקודה ארוכה. אחרי alias ll="ls -a"‎ אפשר לכתוב ll במקום ls -a. alias בלי כלום מציגה את כולם, ו־unalias מוחקת אחת.', 'Gives a short name to a long command. After alias ll="ls -a" you can type ll instead of ls -a. alias alone lists them all, and unalias removes one.'), demo: [['alias ll="ls -a"'], 'll docs'] },
+      { concepts: ['cmd:alias', 'cmd:unalias'], type: 'teach', cmd: 'alias', name: 'alias', text: T('נותנת שם קצר לפקודה ארוכה. אחרי alias ll="ls -a"‎ אפשר לכתוב ll במקום ls -a. alias בלי כלום מציגה את כולם, ו־unalias מוחקת אחת.', 'Gives a short name to a long command. After alias ll="ls -a" you can type ll instead of ls -a. alias alone lists them all, and unalias removes one.'), demo: [['alias ll="ls -a"'], 'll docs'] },
       { type: 'output', prompt: T('בתיקייה docs יש cv.pdf ו־todo.txt. מה תדפיס la docs?', 'The docs folder has cv.pdf and todo.txt. What will la docs print?'), setup: ['alias la="ls -a"'], cmd: 'la docs', wrongCmds: ['ls docs'], wrongText: ['la: command not found'] },
       { type: 'sentence', prompt: READ, text: T('הפקודה ___ נותנת שם קצר לפקודה ארוכה.', 'The ___ command gives a short name to a long command.'), options: ['alias', 'type', 'echo'], answer: 'alias' },
       { type: 'output', prompt: WHAT, setup: ['alias ll="ls -a"'], cmd: 'type ll', wrongCmds: ['type ls'], wrongText: ['ll is /usr/bin/ll'] },
