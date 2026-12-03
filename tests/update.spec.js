@@ -54,8 +54,11 @@ test('installed app shows a new deploy on the next open, and still works offline
   await expect(page.locator('meta[name=deploy]')).toHaveAttribute('content', '3');
   await page.waitForFunction(() => window.learnKept, null, { timeout: 30000 });
 
+  // Offline, Chromium on Linux sometimes never reports the reload as finished although the page loads from the kept
+  // copy (the trace shows its load event). The reload gets a time limit; what counts is the page that shows.
   await context.setOffline(true);
-  await page.reload();
+  await page.reload({ timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => window.courseReady !== false || window.courseLoadFailed);
   await expect(page.locator('meta[name=deploy]')).toHaveAttribute('content', '3');
   await expect(page.locator('.node.current')).toBeVisible();
   await context.setOffline(false);

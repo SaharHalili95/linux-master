@@ -40,7 +40,8 @@ test('old caches are removed and the app opens offline after update', async ({ p
   await page.reload();
   await expect(page.locator('#learn')).toBeVisible();
   await expect(page.locator('.node.current')).toBeVisible();
-  expect(await page.evaluate(() => caches.keys())).toEqual(['linux-master-v33']);
+  const current = require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8').match(/linux-master-v\d+/)[0];
+  expect(await page.evaluate(() => caches.keys())).toEqual([current]);
   await context.setOffline(false);
 });
 
