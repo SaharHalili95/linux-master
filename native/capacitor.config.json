@@ -1,0 +1,15 @@
+{
+  "appId": "com.saharhalili.linuxmaster",
+  "appName": "Linux Master",
+  "webDir": "www",
+  "backgroundColor": "#081129",
+  "plugins": {
+    "SplashScreen": {
+      "backgroundColor": "#081129",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}
