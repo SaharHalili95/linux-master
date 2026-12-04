@@ -897,6 +897,10 @@ test('light practice uses the old Trivia questions and can earn a life', async (
   await expect(page.locator('#lesson')).toBeVisible();
   const n = await page.evaluate(() => { const all = triviaExercises(500); return [all.length, L.total, all.every(q => q.options.includes(q.answer) && q.options.length >= 2 && new Set(q.options).size === q.options.length)]; });
   expect(n[0]).toBe(121); expect(n[1]).toBe(5); expect(n[2]).toBe(true);
+  // The owner's layout fix (reports 100, 101): the description sits on its own line under the question.
+  const byName = await page.evaluate(() => triviaExercises(500).filter(q => q.prompt.he.startsWith('איזו פקודה עושה את זה?')).map(q => [q.prompt.he, q.prompt.en]));
+  expect(byName.length).toBeGreaterThan(20);
+  for (const [he, en] of byName) { expect(he).toMatch(/^איזו פקודה עושה את זה\?\n\S/); expect(en).toMatch(/^Which command does this\?\n\S/); }
   await page.evaluate(() => { L.correct = 3; finishLesson(); });
   await expect(page.locator('#endQuests')).not.toBeEmpty();
   expect(await page.evaluate(() => S.lives)).toBe(3);
@@ -1383,6 +1387,7 @@ test('a wrong typed command is explained: another command and what it does, or t
   const answerWith = async v => { await page.locator('#scenarioCmd').fill(v); await page.locator('#checkBtn').click(); };
 
   const want = await start(), [, , n, file] = want.split(' ');
+  await expect(page.locator('#exBody .demo-label'), 'a typed answer says it does not run (report 98)').toHaveText('כאן כותבים את הפקודה בלי להריץ אותה, ו"בדיקה" משווה אותה לתשובה.');
   await answerWith(`cat ${file}`);
   const note = flat(await page.locator('.fb-note').textContent());
   expect(note).toContain('כתבתם את הפקודה cat, וכאן צריך את head.');
@@ -1409,6 +1414,31 @@ test('a wrong typed command is explained: another command and what it does, or t
   expect(flat(await page.locator('.fb-note').textContent())).toContain('כתבתם את הפקודה ls, וכאן צריך את rm.');
 
   expect(await page.evaluate(() => explainMiss(['blah x'], ['head -n 3 x']).note.replace(/[\u200e]/g, ''))).toBe('אין בלינוקס פקודה בשם blah. בדקו איך כותבים אותה.');
+
+  // The owner made the alias and pressed Check without running it (reports 114, 128): the note names the step left out.
+  await page.evaluate(() => startLesson('x', [withFixture(UNIT_10, UNIT_10.lessons[1].exercises).find(e => e.solve?.[1] === 'logs')]));
+  await input.fill("alias logs='tail -n 3 logs/app.log'"); await input.press('Enter');
+  await page.locator('#checkBtn').click();
+  expect(flat(await page.locator('.fb-note').textContent())).toBe('שכחתם להריץ את logs.');
+  await expect(page.locator('.fb-sol mark.fb-diff')).toHaveText('logs');
+  const steps = await page.evaluate(() => [explainMiss(['alias logs="tail -n 3 logs/app.log"', 'log'], ['alias logs="tail -n 3 logs/app.log"', 'logs']), explainMiss(['cd photos'], ['cd photos', 'pwd'])].map(m => [m.kind, m.line, m.note.replace(/[\u200e]/g, '')]));
+  expect(steps[0].slice(0, 2), 'a near try at the missing step is still a typo').toEqual(['typo', 1]);
+  expect(steps[1]).toEqual(['step', 1, 'שכחתם להריץ את pwd.']);
+});
+
+// GNU find treats a lone - as a path (checked on ubuntu:24.04, findutils 4.9.0), so "find . - name cv.pdf" lists
+// everything with three errors instead of being unsupported, and the task still wants find to name the file (report 33).
+test('a lone - after find is a path, and the cv.pdf task accepts only output that names the file', async ({ page }) => {
+  await freshCourse(page);
+  const r = await page.evaluate(() => {
+    const ex = withFixture(UNIT_4, UNIT_4.lessons[2].exercises).find(e => e.solve?.[0] === 'find . -name cv.pdf');
+    const run = cmd => { const sh = new Shell(ex.fx()), x = sh.run(cmd); return { sh, x, log: [{ cmd, out: (x.out + x.err).replace(/\n$/, '') }] }; };
+    const [typo, all, right] = ['find . - name cv.pdf', 'find .', 'find . -name cv.pdf'].map(run);
+    return { listed: typo.x.out.includes('./docs/cv.pdf'), err: typo.x.err, goals: [typo, all, right].map(t => ex.goal(t.sh, t.log)) };
+  });
+  expect(r.listed).toBe(true);
+  expect(r.err).toBe("find: '-': No such file or directory\nfind: 'name': No such file or directory\nfind: 'cv.pdf': No such file or directory\n");
+  expect(r.goals).toEqual([false, false, true]);
 });
 
 test('after a test the learner sees each question they got wrong, what they answered and the right answer', async ({ page }) => {
