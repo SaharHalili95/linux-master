@@ -418,7 +418,7 @@ test('every exercise in every unit is answerable and fully translated @content',
   const parts = fs.readdirSync(path.join(root, 'parts')).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1))).map(f => `parts/${f}`);
   const recs = fs.readdirSync(path.join(root, 'recorded')).sort().map(f => `recorded/${f}`);
   const src = ['shell.js', 'i18n.js', 'units.js', 'lessons.js', 'recorded.js', ...recs, ...parts].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-  const ctx = vm.createContext({ localStorage: { getItem: () => null } });
+  const ctx = vm.createContext({ localStorage: { getItem: () => null }, location: { search: '' }, URLSearchParams });
   vm.runInContext(`${src}\nthis.out = { COURSE, Shell, RECORDED };`, ctx);
   const { COURSE, Shell, RECORDED } = ctx.out;
   for (const [id, r] of Object.entries(RECORDED)) expect(r.out.trim(), `recording ${id} is empty`).toBeTruthy();
