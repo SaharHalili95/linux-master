@@ -34,7 +34,7 @@ test('old caches are removed and the app opens offline after update', async ({ p
     await (await caches.open('linux-master-learn')).put('./prototype/index.html', new Response('old learn'));
   });
   await page.goto('./');
-  await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state)).toBe('activated');
   await page.waitForFunction(() => window.learnKept, null, { timeout: 30000 });
   await context.setOffline(true);
   await page.reload();

@@ -38,7 +38,8 @@ const bump = (file, from, to) => {
 test('installed app shows a new deploy on the next open, and still works offline', async ({ page, context, browserName }) => {
   test.skip(browserName === 'webkit', 'Playwright WebKit has no service workers');
   await page.goto(url);
-  await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
+  // waitForFunction takes a returned promise as a true answer at once, so async checks poll page.evaluate instead.
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state)).toBe('activated');
   await page.reload();
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
@@ -49,15 +50,17 @@ test('installed app shows a new deploy on the next open, and still works offline
   bump('index.html', 'content="2"', 'content="3"');
   bump('sw.js', `linux-master-v${V}`, `linux-master-v${V + 1}`);
   await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
-  await page.waitForFunction(async name => JSON.stringify(await caches.keys()) === JSON.stringify([name]), `linux-master-v${V + 1}`, { timeout: 15000 });
+  // The new version takes over only when the old one has finished its requests; until then it waits.
+  await expect.poll(() => page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return [r.active?.state, !!r.waiting, await caches.keys()]; }), { timeout: 30000 })
+    .toEqual(['activated', false, [`linux-master-v${V + 1}`]]);
+  // Its own copy of the page is the new deploy before any reload, so going offline right away still opens it.
+  expect(await page.evaluate(async name => (await (await caches.open(name)).match('index.html')).text(), `linux-master-v${V + 1}`)).toContain('content="3"');
   await page.reload();
   await expect(page.locator('meta[name=deploy]')).toHaveAttribute('content', '3');
   await page.waitForFunction(() => window.learnKept, null, { timeout: 30000 });
 
-  // Offline, Chromium on Linux sometimes never reports the reload as finished although the page loads from the kept
-  // copy (the trace shows its load event). The reload gets a time limit; what counts is the page that shows.
   await context.setOffline(true);
-  await page.reload({ timeout: 15000 }).catch(() => {});
+  await page.reload();
   await page.waitForFunction(() => window.courseReady !== false || window.courseLoadFailed);
   await expect(page.locator('meta[name=deploy]')).toHaveAttribute('content', '3');
   await expect(page.locator('.node.current')).toBeVisible();
