@@ -202,7 +202,7 @@ function loadTrivia() {
 function triviaExercises(count) {
   /* global commands, pipeScenarios, pipeFlagScenarios, professionalScenarios, pipeTwoFlagScenarios, workflowScenarios, CONTENT */
   const names = commands.map(c => c.name), en = CONTENT.en;
-  const byName = commands.map(c => ({ type: 'choice', prompt: T(`איזו פקודה עושה את זה? ${c.meaning}`, `Which command does this? ${en.commands[c.name] || c.meaning}`), options: [c.name, ...shuffle(names.filter(n => n !== c.name)).slice(0, 3)], answer: c.name, fx: unitFixture }));
+  const byName = commands.map(c => ({ type: 'choice', prompt: T(`איזו פקודה עושה את זה?\n${c.meaning}`, `Which command does this?\n${en.commands[c.name] || c.meaning}`), options: [c.name, ...shuffle(names.filter(n => n !== c.name)).slice(0, 3)], answer: c.name, fx: unitFixture }));
   const groups = { pipeScenarios, pipeFlagScenarios, professionalScenarios, pipeTwoFlagScenarios, workflowScenarios };
   const tasks = Object.entries(groups).flatMap(([key, list]) => list.map((q, i) => ({ type: 'choice', prompt: T(q.prompt, en.scenarios[key]?.[i]?.prompt || q.prompt), options: [q.answer, ...q.wrong.slice(0, 3)], answer: q.answer, fx: unitFixture })));
   return shuffle([...byName, ...tasks]).slice(0, count);
@@ -626,8 +626,18 @@ const isCommand = name => REAL_COMMANDS.has(name) || (typeof COMMANDS === 'objec
 function explainMiss(typed, answers, judge = null) {
   typed = typed.map(c => straightQuotes(c).trim()).filter(Boolean);
   if (!typed.length) return null;
+  // A step typed just as the answer has it is done, so only the others are compared. When every command typed was
+  // such a step, what is missing is a step never run, like an alias made and never called.
+  const same = (a, b) => canonicalCmd(a) === canonicalCmd(b);
+  let todo = [...answers.entries()];
+  const left = todo.filter(([, want]) => !typed.some(got => same(got, want)));
+  if (left.length && left.length < todo.length) {
+    const rest = typed.filter(got => !answers.some(want => same(got, want)));
+    if (!rest.length) { const [line, want] = left[0]; return { got: '', want, kind: 'step', wantWords: [], line, mark: { line, at: [0, want.length] }, note: t('missStep', want) }; }
+    [todo, typed] = [left, rest];
+  }
   let best;
-  for (const [line, want] of answers.entries()) for (const got of typed) {
+  for (const [line, want] of todo) for (const got of typed) {
     const d = editDistance(got, want); if (!best || d < best.d) best = { d, got, want, line };
   }
   const typo = realTypo(typoIn([best.got], [best.want]));
@@ -907,7 +917,7 @@ const RENDER = {
     input.id = 'scenarioCmd'; form.onsubmit = e => e.preventDefault();
     input.oninput = () => { input.value = input.value.replace(/\n/g, ' '); L.value = straightQuotes(input.value); setCan(!!L.value.trim()); grow(); };
     input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (input.value.trim()) onFootButton(); } };
-    box.append(form); root.append(box); focusField(input);
+    box.append(form); root.append(el('p', 'demo-label', t('scenarioNote')), box); focusField(input);
   },
   output(root, ex) {
     if (ex.rec) {
