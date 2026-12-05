@@ -26,7 +26,7 @@ module.exports = [
     },
   },
   {
-    files: ['**/native/build-web.js'],
+    files: ['**/native/build-web.js', '**/native/assets/make-icons.js'],
     languageOptions: { sourceType: 'commonjs', globals: globals.node },
   },
   {
