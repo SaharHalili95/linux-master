@@ -7,18 +7,10 @@ const SCENARIO_POOLS = {
   pipeTwoFlag: 'pipeTwoFlagScenarios', workflow: 'workflowScenarios', bandit: 'banditScenarios',
 };
 
-// Trivia mode loads Google Fonts, and a CI machine cannot always reach Google. The tests serve an empty
-// stylesheet instead, so the result never depends on Google. WebKit's service worker would fetch around
-// the stub, and Playwright does not support service workers in WebKit anyway, so there it is blocked.
-const GOOGLE_FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
-const GOOGLE_PRECONNECT = /^Failed to preconnect to https:\/\/fonts\.(googleapis|gstatic)\.com\//;
-test.use({ serviceWorkers: async ({ browserName }, use) => use(browserName === 'webkit' ? 'block' : 'allow') });
-
-async function fresh(page, { realFonts = false } = {}) {
+async function fresh(page) {
   const errors = [];
-  if (!realFonts) await page.context().route(GOOGLE_FONTS, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   page.on('pageerror', e => errors.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error' && !GOOGLE_PRECONNECT.test(m.text())) errors.push(m.text()); });
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('./?mode=trivia');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -443,15 +435,15 @@ test.describe('app', () => {
 
   test('works offline after first visit (service worker)', async ({ page, context, browserName }) => {
     test.skip(browserName === 'webkit', 'Playwright WebKit does not support service workers');
-    await fresh(page, { realFonts: true });
+    await fresh(page);
     await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
     await page.reload();
     await page.waitForTimeout(1000);
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator('.level-card')).toHaveCount(8);
-    const fontOk = await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px Assistant'); });
-    expect(fontOk, 'Assistant font available offline').toBe(true);
+    const fontOk = await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px Rubik'); });
+    expect(fontOk, 'Rubik font available offline').toBe(true);
     await page.click('button:has-text("מתחילים")');
     await expect(page.locator('.answer')).toHaveCount(4);
     await context.setOffline(false);

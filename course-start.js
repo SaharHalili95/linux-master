@@ -12,7 +12,7 @@ addEventListener('error', event => {
 // The simulator and the full course start downloading only after the first screen has loaded, so they never delay it.
 const COURSE_FILES = ['recorded.js?v=p101', 'parts/p1.js?v=p111', 'parts/p2.js?v=p110', 'parts/p3.js?v=p111', 'parts/p4.js?v=p111', 'recorded/p5.js?v=p101', 'recorded/p6.js?v=p101', 'recorded/p7.js?v=p101', 'recorded/p8.js?v=p101', 'recorded/p9.js?v=p101', 'parts/p5.js?v=p111', 'parts/p6.js?v=p111', 'parts/p7.js?v=p111', 'parts/p8.js?v=p111', 'parts/p9.js?v=p111', 'parts/p10.js?v=p101', 'recorded/coverage.js?v=p101', 'parts/p11.js?v=p111', 'recorded/p12.js?v=p101', 'recorded/p13.js?v=p101', 'recorded/p14.js?v=p101', 'recorded/p15.js?v=p101', 'parts/p12.js?v=p111', 'parts/p13.js?v=p111', 'parts/p14.js?v=p111', 'parts/p15.js?v=p111', 'course-ready.js?v=gameplay3'];
 function loadCourse() {
-  for (const src of ['shell.js?v=30', 'coach-model.js?v=10', 'coach-bank.js?v=4', 'learn-data.js?v=1', ...COURSE_FILES]) {
+  for (const src of ['shell.js?v=31', 'coach-model.js?v=10', 'coach-bank.js?v=4', 'learn-data.js?v=1', ...COURSE_FILES]) {
     const script = document.createElement('script');
     script.src = src; script.async = false;
     if (!/^(shell|coach-model|coach-bank|learn-data)\.js/.test(src)) script.dataset.course = '';
