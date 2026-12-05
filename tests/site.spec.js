@@ -444,7 +444,7 @@ test.describe('app', () => {
   test('works offline after first visit (service worker)', async ({ page, context, browserName }) => {
     test.skip(browserName === 'webkit', 'Playwright WebKit does not support service workers');
     await fresh(page, { realFonts: true });
-    await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === 'activated');
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state)).toBe('activated');
     await page.reload();
     await page.waitForTimeout(1000);
     await context.setOffline(true);
