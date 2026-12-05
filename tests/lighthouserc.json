@@ -2,13 +2,13 @@
   "ci": {
     "collect": {
       "url": [
-        "http://localhost:8790/"
+        "https://localhost:8790/"
       ],
       "numberOfRuns": 3,
-      "startServerCommand": "node serve.js 8790",
+      "startServerCommand": "node serve.js 8790 --h2",
       "startServerReadyPattern": "Serving HTTP",
       "settings": {
-        "chromeFlags": "--headless=new --no-sandbox"
+        "chromeFlags": "--headless=new --no-sandbox --ignore-certificate-errors"
       }
     },
     "assert": {
