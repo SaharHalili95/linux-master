@@ -171,15 +171,21 @@ test('tests feed the model too, and a saved or synced model stays valid', async 
   expect(r.ba).toEqual(r.ab);
 });
 
-test('every command the learner types has a teach card', async ({ page }) => {
+test('every command the learner types has a teach card before it', async ({ page }) => {
   await fresh(page);
-  const untaught = await page.evaluate(everyExercise => {
-    const all = eval(`(${everyExercise})`)();
+  const early = await page.evaluate(() => {
+    // Course order: units by number, each unit's lessons in order, then its challenge.
+    const units = COURSE.filter(u => u.lessons).slice().sort((a, b) => a.unit - b.unit);
+    const order = units.flatMap(u => withFixture(u, [...u.lessons.flatMap((l, li) => l.exercises.map((e, i) => ({ ...e, at: `u${u.unit}-L${li}.${i}` }))), ...(u.boss?.exercises || []).map((e, i) => ({ ...e, at: `u${u.unit}-boss.${i}` }))]));
     const cmds = ex => coachConcepts(ex).all.filter(c => c.startsWith('cmd:')).map(c => c.split(' ')[0]);
-    const taught = new Set(all.filter(e => e.type === 'teach').flatMap(cmds));
-    return [...new Set(all.filter(e => ['terminal', 'scenario', 'tiles'].includes(e.type)).flatMap(cmds))].filter(c => !taught.has(c));
-  }, everyExercise.toString());
-  expect(untaught).toEqual([]);
+    const taught = new Set(), early = [];
+    for (const ex of order) {
+      if (ex.type === 'teach') cmds(ex).forEach(c => taught.add(c));
+      else if (['terminal', 'scenario', 'tiles'].includes(ex.type)) for (const c of cmds(ex)) if (!taught.has(c)) { early.push(`${ex.at}: ${c}`); taught.add(c); }
+    }
+    return early;
+  });
+  expect(early, 'typed before any card teaches it').toEqual([]);
 });
 
 // Writes materials/coach-concepts.md: what the model tags, and where it still falls back to the unit.
