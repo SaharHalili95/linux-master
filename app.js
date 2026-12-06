@@ -106,6 +106,16 @@ const availableCourse = () => window.courseReady ? COURSE : starterCourse;
 let S;
 try { S = loadState(localStorage.getItem(STORE)); } catch { S = loadState(null); }
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch { /* not persisted */ } };
+// A certification page opens the app on its exam's track. The link is then dropped from the address, so a reload
+// keeps whatever track the learner picks later.
+const TRACK_LINKS = { 'lpic-1': 'L', rhcsa: 'R', lfcs: 'F', 'linux-essentials': 'E', 'suse-sca': 'S', 'linux-plus': 'C' };
+const pageLink = new URLSearchParams(location.search);
+if (Object.hasOwn(TRACK_LINKS, pageLink.get('track'))) { S.track = TRACK_LINKS[pageLink.get('track')]; save(); }
+if (pageLink.has('track') || pageLink.has('lang')) {
+  pageLink.delete('track'); pageLink.delete('lang');
+  const rest = pageLink.toString();
+  history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+}
 const liveStreak = () => (S.lastDay === dayKey() || S.lastDay === dayKey(-1)) ? S.streak : 0;
 const questDay = () => (S.quests.day === dayKey() ? S.quests : (S.quests = { day: dayKey(), xp: 0, perfect: 0, combo: 0, claimed: [] }));
 const QUESTS = [
