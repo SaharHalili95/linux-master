@@ -26,6 +26,10 @@ module.exports = [
     },
   },
   {
+    files: ['**/native/build-web.js', '**/native/assets/make-icons.js'],
+    languageOptions: { sourceType: 'commonjs', globals: globals.node },
+  },
+  {
     files: ['**/sw.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: globals.serviceworker },
     rules: js.configs.recommended.rules,

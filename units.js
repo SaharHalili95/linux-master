@@ -22,6 +22,7 @@ function homeFixture() {
     history: [], aliases: { ll: 'ls -l' },
   };
 }
+function sizesFixture() { const fx = homeFixture(); fx.files.push(['/home/user/sizes.txt', { content: '10\n9\n100\n25\n' }]); return fx; }
 // Terminal goals compare against what the simulator itself prints, never a hand-written answer.
 function outputOf(cmd, setup = []) { const sh = new Shell(homeFixture()); for (const c of setup) sh.run(c); return sh.run(cmd).out; }
 const printed = (log, cmd, setup) => { const want = outputOf(cmd, setup).trim(); return !!want && log.some(l => l.out.trim() === want); };
@@ -167,11 +168,12 @@ const UNIT_4 = {
         why: { 'grep . "*.py"': T('grep מחפשת בתוך קבצים, לא שמות.', 'grep searches inside files, not their names.'), 'ls -name "*.py"': T('ל־ls אין ‎-name.', 'ls has no -name.'), 'find "*.py" -name .': T('קודם איפה מחפשים, אחר כך ‎-name והתבנית.', 'First where to search, then -name and the pattern.') } },
       { type: 'teach', cmd: 'find -type d', name: 'type', text: T('‎-type d מוצאת רק תיקיות. ‎-type f מוצאת רק קבצים.', '-type d finds only folders. -type f finds only files.'), demo: [[], 'find . -type d'] },
       { type: 'tiles', prompt: T('מצאו את כל קבצי ה־.jpg מהתיקייה הנוכחית', 'Find every .jpg file from the current folder'), answer: 'find . -name "*.jpg"', tiles: ['find', '.', '-name', '"*.jpg"', 'grep', '-type'] },
-      { type: 'terminal', prompt: T('מצאו איפה מסתתר הקובץ cv.pdf', 'Find where cv.pdf is hiding'), hint: T('find . -name ואחריה שם הקובץ', 'find . -name, then the file name'), goal: (sh, log) => log.some(l => /^find\b/.test(l.cmd) && l.out.includes('docs/cv.pdf')), solve: ['find . -name cv.pdf'] },
+      { type: 'terminal', prompt: T('מצאו איפה מסתתר הקובץ cv.pdf', 'Find where cv.pdf is hiding'), hint: T('find . -name ואחריה שם הקובץ', 'find . -name, then the file name'), goal: (sh, log) => log.some(l => /^find\b/.test(l.cmd) && l.out.trim().split('\n').every(x => /(^|\/)docs\/cv\.pdf$/.test(x))), solve: ['find . -name cv.pdf'] },
     ] },
     { title: T('חזרה', 'Review'), exercises: [
       { type: 'teach', cmd: 'grep -n', name: 'line number', text: T('מדפיסה לפני כל שורה שנמצאה את המספר שלה בקובץ, ואחריו נקודתיים.', 'Prints the line number in the file before each matching line, followed by a colon.'), demo: [[], 'grep -n ERROR logs/app.log'] },
       { type: 'output', prompt: WHAT, cmd: 'grep -n milk notes.txt', wrongCmds: ['grep milk notes.txt', 'grep -c milk notes.txt'] },
+      { type: 'teach', cmd: 'grep -v', name: 'invert', known: true, text: T('כבר פגשתם את grep -v: היא הופכת את החיפוש, ומדפיסה רק את השורות שלא מכילות את המילה.', 'You already met grep -v: it turns the search around and prints only the lines that do not contain the word.'), demo: [[], 'grep -v INFO logs/app.log'] },
       { type: 'sentence', prompt: READ, text: T('grep ___ מדפיסה את השורות שלא מכילות את המילה.', 'grep ___ prints the lines that do not contain the word.'), options: ['-v', '-i', '-c'], answer: '-v' },
       { type: 'choice', prompt: T('מה ההבדל בין grep ל־find?', 'What is the difference between grep and find?'), plain: true,
         options: [T('grep מחפשת בתוך התוכן, find מחפשת שמות של קבצים', 'grep searches inside the content, find searches file names'), T('אין הבדל', 'There is no difference'), T('grep מחפשת שמות, find מחפשת תוכן', 'grep searches names, find searches content'), T('find עובדת רק בתיקיית הבית', 'find only works in the home folder')],
@@ -216,10 +218,10 @@ const UNIT_5 = {
     ] },
     { title: T('שגיאות ו־/dev/null', 'Errors and /dev/null'), exercises: [
       { type: 'teach', cmd: '2>', name: 'errors', text: T('הודעות שגיאה עוברות בערוץ נפרד, stderr, שהמספר שלו 2. לכן ‎2> שולחת רק אותן לקובץ, ו־‎2>&1 מצרפת אותן ל־stdout.', 'Error messages travel on a separate channel, stderr, whose number is 2. So 2> sends only them to a file, and 2>&1 joins them to stdout.'), demo: [['cat nothing.txt 2> err.txt'], 'cat err.txt'] },
-      { type: 'teach', cmd: '/dev/null', name: 'the void', text: T('קובץ מיוחד שבולע כל מה ששולחים אליו. ‎2> /dev/null משתיקה שגיאות.', 'A special file that swallows everything sent to it. 2> /dev/null silences errors.'), demo: [[], 'cat notes.txt nothing.txt 2> /dev/null'] },
+      { type: 'teach', cmd: '/dev/null', name: 'the void', text: T('קובץ מיוחד שבולע כל מה ששולחים אליו. עם ‎2> /dev/null‎ רק השגיאות נשלחות אליו ונעלמות, והפלט הרגיל עדיין מגיע למסך. בדוגמה, nothing.txt לא קיים: השגיאה עליו נבלעת, והתוכן של notes.txt מודפס.', 'A special file that swallows whatever is sent to it. With 2> /dev/null only the errors go there and vanish, and the normal output still reaches the screen. In the example, nothing.txt does not exist: the error about it is swallowed, and the contents of notes.txt are printed.'), demo: [[], 'cat notes.txt nothing.txt 2> /dev/null'] },
       { type: 'output', prompt: T('הקובץ nothing.txt לא קיים. מה תדפיס הפקודה?', 'The file nothing.txt does not exist. What will this print?'), cmd: 'cat nothing.txt', wrongText: ['', 'nothing.txt', 'cat: nothing.txt: Permission denied'] },
       { type: 'sentence', prompt: READ, text: T('כדי לשלוח לקובץ רק את הודעות השגיאה כותבים ___ ואחריו את שם הקובץ.', 'To send only the error messages to a file, type ___ and then the file name.'), options: ['2>', '>', '|'], answer: '2>' },
-      { type: 'output', prompt: WHAT, cmd: 'cat notes.txt nothing.txt 2> /dev/null', wrongCmds: ['cat notes.txt nothing.txt'], wrongText: [''] },
+      { type: 'output', prompt: T('הקובץ notes.txt קיים, והקובץ nothing.txt לא. מה תדפיס הפקודה?', 'notes.txt exists and nothing.txt does not. What will this print?'), cmd: 'cat notes.txt nothing.txt 2> /dev/null', wrongCmds: ['cat notes.txt nothing.txt'], wrongText: [''] },
       { type: 'match', prompt: T('התאימו כל סימן למה שהוא עושה', 'Match each symbol to what it does'), pairs: [['|', T('מעבירה לפקודה הבאה', 'passes to the next command')], ['>', T('כותבת קובץ מחדש', 'writes a file from scratch')], ['>>', T('מוסיפה לסוף הקובץ', 'adds to the end of a file')], ['2>', T('שולחת שגיאות לקובץ', 'sends errors to a file')]] },
       { type: 'choice', prompt: T('איך מריצים cat על קובץ שאולי לא קיים, בלי לראות שגיאה?', 'How do you run cat on a file that may not exist, without seeing an error?'), options: ['cat file.txt 2> /dev/null', 'cat file.txt > /dev/null', 'cat file.txt | /dev/null', 'cat /dev/null file.txt'], answer: 'cat file.txt 2> /dev/null',
         why: { 'cat file.txt > /dev/null': T('> משתיקה את הפלט הרגיל, והשגיאה עדיין תופיע.', '> silences the normal output, and the error still shows.'), 'cat file.txt | /dev/null': T('/dev/null היא קובץ, לא פקודה, אז אי אפשר להעביר אליה בצינור.', '/dev/null is a file, not a command, so you cannot pipe into it.'), 'cat /dev/null file.txt': T('זה רק מוסיף את /dev/null הריק למה שנקרא.', 'This just adds the empty /dev/null to what is read.') } },
@@ -255,7 +257,7 @@ const UNIT_6 = {
       { type: 'output', prompt: WHAT, cmd: 'sort people.csv', wrongCmds: ['cat people.csv', 'sort -r people.csv'] },
       { type: 'sentence', prompt: READ, text: T('הפקודה ___ מסדרת שורות לפי סדר האלפבית.', 'The ___ command puts lines in alphabetical order.'), options: ['sort', 'uniq', 'cut'], answer: 'sort' },
       { type: 'teach', cmd: 'sort -r', name: 'reverse', text: T('ממיינת בסדר הפוך, מהסוף להתחלה.', 'Sorts in reverse order, from the end to the start.'), demo: [[], 'sort -r fruits.txt'] },
-      { type: 'teach', cmd: 'sort -n', name: 'numeric', text: T('ממיינת לפי הערך של המספר, כך ש־9 בא לפני 10. בלי ‎-n, ‏10 בא לפני 9, כמו באלפבית.', 'Sorts by the value of the number, so 9 comes before 10. Without -n, 10 comes before 9, like in the alphabet.'), demo: [[], 'cut -d , -f 3 people.csv | sort -n'] },
+      { type: 'teach', cmd: 'sort -n', name: 'numeric', fixture: sizesFixture, text: T('ממיינת לפי הערך של המספר, כך ש־9 בא לפני 10. בלי ‎-n, ‏10 בא לפני 9, כמו באלפבית.', 'Sorts by the value of the number, so 9 comes before 10. Without -n, 10 comes before 9, like in the alphabet.'), demo: [[], 'sort -n sizes.txt'] },
       { type: 'choice', prompt: T('איך ממיינים מספרים לפי הערך שלהם?', 'How do you sort numbers by their value?'), options: ['sort -n', 'sort -r', 'sort -c', 'sort -v'], answer: 'sort -n',
         why: { 'sort -r': T('‎-r רק הופכת את הסדר.', '-r only reverses the order.'), 'sort -c': T('‎-c בודקת אם הקובץ כבר ממוין.', '-c checks whether the file is already sorted.'), 'sort -v': T('ל־sort אין ‎-v.', 'sort has no -v.') } },
       { type: 'tiles', prompt: T('מיינו את fruits.txt בסדר הפוך', 'Sort fruits.txt in reverse'), answer: 'sort -r fruits.txt', tiles: ['sort', '-r', 'fruits.txt', '-n', 'uniq'] },
