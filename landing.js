@@ -38,7 +38,6 @@
     try { await load(); } catch { loading = null; return; }
     run(cmd);
   }
-  form.hidden = false; tries.hidden = false;
   input.addEventListener('focus', () => { load().catch(() => { loading = null; }); }, { once: true });
   form.addEventListener('submit', e => { e.preventDefault(); const cmd = input.value; input.value = ''; submit(cmd); });
   for (const button of tries.querySelectorAll('button')) button.addEventListener('click', () => submit(button.textContent));

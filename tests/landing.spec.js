@@ -115,3 +115,16 @@ test('the start button opens the app on the exam track in the page language', as
     expect(await page.evaluate(() => [LANG, location.search])).toEqual([lang, '']);
   }
 });
+
+// The typing line and suggestions are laid out before the first paint. If landing.js added them, a Hebrew hero, short
+// enough to show its land on a phone, would grow and push the land down when the script arrived.
+test('the hero does not move when the page script arrives late', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium reports layout shifts');
+  await page.setViewportSize({ width: 412, height: 823 });
+  await page.route(/landing\.js/, async route => { await new Promise(done => setTimeout(done, 1000)); await route.continue(); });
+  await page.addInitScript(() => { window.shifts = []; new PerformanceObserver(list => { window.shifts.push(...list.getEntries().map(e => e.value)); }).observe({ type: 'layout-shift', buffered: true }); });
+  await page.goto('./he/lfcs/');
+  await expect(page.locator('#term-cmd')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.shifts)).toEqual([]);
+});

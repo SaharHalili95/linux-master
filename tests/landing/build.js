@@ -68,9 +68,9 @@ function terminalDemo(c, cert, lang, ui, known) {
             <div class="term-line"><span class="ps1">${esc(ps)}</span><span class="typed">${esc(cert.demo.cmd)}</span></div>
             <pre class="term-out">${esc(out)}</pre>
           </div>
-          <form class="term-input" hidden><label class="sr" for="term-cmd">${esc(ui.termLabel)}</label><span class="ps1" aria-hidden="true">${esc(ps)}</span><input id="term-cmd" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="term-run" type="submit" aria-label="${esc(ui.termRun)}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 5v6a3 3 0 0 1-3 3H6m4-4-4 4 4 4"/></svg></button></form>
+          <form class="term-input"><label class="sr" for="term-cmd">${esc(ui.termLabel)}</label><span class="ps1" aria-hidden="true">${esc(ps)}</span><input id="term-cmd" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="term-run" type="submit" aria-label="${esc(ui.termRun)}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 5v6a3 3 0 0 1-3 3H6m4-4-4 4 4 4"/></svg></button></form>
         </div>
-        <div class="term-try" hidden><span>${esc(ui.termTry)}</span>${cert.demo.tries.map(t => `<button type="button" dir="ltr">${esc(t)}</button>`).join('')}</div>
+        <div class="term-try"><span>${esc(ui.termTry)}</span>${cert.demo.tries.map(t => `<button type="button" dir="ltr">${esc(t)}</button>`).join('')}</div>
         <script type="application/json" id="term-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
       </figure>`;
 }
@@ -119,6 +119,7 @@ function page(c, cert, lang, known, landingV) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>document.documentElement.classList.add('js'); addEventListener('submit', e => e.preventDefault());</script>
   <title>${esc(copy.title)}</title>
   <meta name="description" content="${esc(description)}">
   <link rel="canonical" href="${pageUrl(lang, cert.slug)}">
