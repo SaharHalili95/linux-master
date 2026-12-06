@@ -36,8 +36,8 @@ const SCENES = {
   horizon: (r, c) => [160, 188, 212].map((y, i) => `<path d="M0 ${y} C110 ${y - 56} 260 ${y + 46} 390 ${y - 16}" fill="none" stroke="${c.accent}" stroke-opacity="${.75 - i * .2}" stroke-width="${16 - i * 4}"/>`).join('') + jagged(r, 240, 40, c.far) + jagged(r, 270, 26, c.near),
   relay: (r, c) => {
     const nodes = [30, 86, 138, 252, 304, 360].map(x => [x + r() * 10 - 5, 218 + r() * 30]);
-    return jagged(r, 226, 36, c.far) + nodes.map(([x, y]) => `<path d="M195 110L${x.toFixed(0)} ${(y - 8).toFixed(0)}" stroke="${c.accent}" stroke-opacity=".45" stroke-width="1.5"/>`).join('')
-      + `<rect x="181" y="104" width="28" height="196" fill="${c.near}"/><rect x="171" y="96" width="48" height="12" fill="${c.near}"/><circle cx="195" cy="86" r="7" fill="${c.accent}"/>`
+    return jagged(r, 226, 36, c.far) + nodes.map(([x, y]) => `<path d="M195 110L${x.toFixed(0)} ${(y - 8).toFixed(0)}" stroke="${c.accent}" stroke-opacity=".35" stroke-width="1.5"/>`).join('')
+      + `<rect x="181" y="104" width="28" height="196" fill="${c.near}"/><rect x="171" y="96" width="48" height="12" fill="${c.near}"/>`
       + [130, 160, 190].map(y => `<rect x="190" y="${y}" width="10" height="5" fill="${c.accent}"/>`).join('')
       + nodes.map(([x, y]) => `<rect x="${(x - 12).toFixed(0)}" y="${(y - 8).toFixed(0)}" width="24" height="17" fill="${c.near}"/><rect x="${(x - 7).toFixed(0)}" y="${(y - 2).toFixed(0)}" width="14" height="3" fill="${c.accent}"/>`).join('') + `<rect y="262" width="390" height="38" fill="${c.near}"/>`;
   },

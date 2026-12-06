@@ -167,7 +167,7 @@ RHCE in Ansible (A), exam EX294. See [the design](../docs/superpowers/specs/2026
 
 | # | Unit | Commands and ideas | Exams | Sim | Status |
 | --- | --- | --- | --- | --- | --- |
-| 100 | How Ansible works | control node, managed nodes, modules, idempotence, `ansible-core`, `ansible --version` | A | 🎞 | planned |
+| 100 | How Ansible works | control node, managed nodes, modules, idempotence, `ansible-core`, `ansible --version` | A | 🎞 | live |
 | 101 | Inventory and configuration | INI and YAML inventories, `[group:children]`, host ranges, patterns, `ansible.cfg`, `ansible-config`, `ansible-inventory --graph` | A | 🎞 | planned |
 | 102 | Reaching managed nodes | `ssh-keygen`, `ssh-copy-id`, `authorized_key`, `remote_user`, `become`, ad hoc commands | A | 🎞 | planned |
 | 103 | Your tools | `ansible-navigator`, `ansible-navigator.yml`, `ansible-doc`, content collections, Git, VS Code and a development container | A | 🎞 | planned |
