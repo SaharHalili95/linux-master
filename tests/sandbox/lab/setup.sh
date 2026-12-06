@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 docker network create lab >/dev/null
-sudo -u user -H bash -c "mkdir -p ~/.ssh && ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519"
+sudo -u user -H bash -c "mkdir -p ~/.ssh && ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519 && chmod 700 ~/.ssh && chmod 600 ~/.ssh/id_ed25519"
 pub=$(cat /home/user/.ssh/id_ed25519.pub)
 pids=()
 for h in web1 web2 db1; do
