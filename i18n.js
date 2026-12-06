@@ -1,6 +1,9 @@
 // Same 'lang' key as the trivia app, so both modes open in the language picked last.
 let LANG = 'he';
 try { if (localStorage.getItem('lang') === 'en') LANG = 'en'; } catch { /* storage blocked: Hebrew */ }
+// A certification page links here in its own language, and that choice is kept like a tap on the language button.
+const LINK_LANG = new URLSearchParams(location.search).get('lang');
+if (LINK_LANG === 'he' || LINK_LANG === 'en') { LANG = LINK_LANG; try { localStorage.setItem('lang', LANG); } catch { /* not persisted */ } }
 const T = (he, en) => ({ he, en });
 const tr = v => (v && typeof v === 'object' && 'he' in v ? v[LANG] : v);
 

@@ -418,7 +418,7 @@ test('every exercise in every unit is answerable and fully translated @content',
   const parts = fs.readdirSync(path.join(root, 'parts')).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1))).map(f => `parts/${f}`);
   const recs = fs.readdirSync(path.join(root, 'recorded')).sort().map(f => `recorded/${f}`);
   const src = ['shell.js', 'i18n.js', 'units.js', 'lessons.js', 'recorded.js', ...recs, ...parts].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-  const ctx = vm.createContext({ localStorage: { getItem: () => null } });
+  const ctx = vm.createContext({ localStorage: { getItem: () => null }, location: { search: '' }, URLSearchParams });
   vm.runInContext(`${src}\nthis.out = { COURSE, Shell, RECORDED };`, ctx);
   const { COURSE, Shell, RECORDED } = ctx.out;
   for (const [id, r] of Object.entries(RECORDED)) expect(r.out.trim(), `recording ${id} is empty`).toBeTruthy();
@@ -575,6 +575,23 @@ test('choosing a certification track hides the other units and keeps progress', 
   await page.click('#toTopBtn');
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('linux-master-proto')).done)).toContain('boss');
+});
+
+test('a link from a certification page opens its track in its language, keeps progress and leaves a clean address', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('linux-master-proto', JSON.stringify({ sound: false, done: ['L0', 'L1'] })); });
+  await page.goto('./?track=rhcsa&lang=en#top');
+  await expect(page.locator('#trackName')).toHaveText('RHCSA');
+  expect(await page.evaluate(() => [LANG, document.documentElement.lang, localStorage.getItem('lang'), JSON.parse(localStorage.getItem('linux-master-proto')).track, location.search, location.hash])).toEqual(['en', 'en', 'en', 'R', '', '#top']);
+  expect(await page.evaluate(() => S.done)).toEqual(['L0', 'L1']);
+  await page.reload();
+  await expect(page.locator('#trackName')).toHaveText('RHCSA');
+  for (const [slug, name] of [['lpic-1', 'LPIC-1'], ['lfcs', 'LFCS'], ['linux-essentials', 'Essentials'], ['suse-sca', 'SUSE SCA'], ['linux-plus', 'Linux+']]) {
+    await page.goto(`./?lang=he&track=${slug}`);
+    await expect(page.locator('#trackName')).toHaveText(name);
+  }
+  await page.goto('./?track=lpic&lang=fr&x=1');
+  expect(await page.evaluate(() => [S.track, LANG, location.search])).toEqual(['C', 'he', '?x=1']);
 });
 
 test('a mock exam draws its questions only from tagged units, with no teach cards or live terminals', async ({ page }) => {

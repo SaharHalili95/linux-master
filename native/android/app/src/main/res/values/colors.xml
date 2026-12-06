@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The site's background colour, so the window behind the system bars and the launch matches the app. -->
+    <color name="appBackground">#081129</color>
+</resources>
