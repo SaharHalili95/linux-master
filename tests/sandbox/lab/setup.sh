@@ -19,7 +19,7 @@ for h in web1 web2 db1; do
 done
 for p in "${pids[@]}"; do wait "$p"; done
 for h in web1 web2 db1; do echo "$(docker inspect -f '{{.NetworkSettings.Networks.lab.IPAddress}}' "$h") $h" >> /etc/hosts; done
-ssh-keyscan -q web1 web2 db1 >> /root/.ssh/known_hosts
+ssh-keyscan web1 web2 db1 >> /root/.ssh/known_hosts 2>/dev/null
 rm -rf /home/user/ansible && cp -r ansible /home/user/ansible
 # ansible-navigator, for unit 103: from pip in its own environment, next to the ansible-core package.
 python3 -m venv /opt/navigator && /opt/navigator/bin/pip install -q ansible-navigator && ln -sf /opt/navigator/bin/ansible-navigator /usr/local/bin/ansible-navigator
