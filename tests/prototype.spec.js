@@ -290,6 +290,15 @@ test('saved progress survives new units, and the path opens scrolled to the curr
   expect(state.done).toEqual(keys);
 });
 
+test('mock exams sit in part 12, the last part, and keep saved progress', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('linux-master-proto', JSON.stringify({ sound: false, done: ['u78-exam'] })); });
+  await page.reload();
+  const parts = await page.evaluate(() => ({ last: Math.max(...COURSE.map(u => u.section)), exams: [...new Set(COURSE.filter(u => u.exam).map(u => u.section))] }));
+  expect(parts).toEqual({ last: 12, exams: [12] });
+  await expect(page.locator('.region[data-part="12"] .unit-banner[data-unit="78"] + .nodes .node.exam')).toHaveClass(/\bdone\b/);
+});
+
 test('every part gets one header, in order, and units show their exams', async ({ page }) => {
   await page.goto('./');
   const parts = await page.evaluate(() => [...new Set(COURSE.map(u => u.section))]);
@@ -386,7 +395,7 @@ test('every mock exam can be opened from the start, and the hands-on exams say t
 });
 
 // One test per part, each starting where the earlier parts end, so CI can play the parts side by side.
-for (let part = 1; part <= 11; part++) test(`part ${part} can be played to the end, unit after unit @content @part${part}`, async ({ page }) => {
+for (let part = 1; part <= 12; part++) test(`part ${part} can be played to the end, unit after unit @content @part${part}`, async ({ page }) => {
   test.setTimeout(600_000);
   const errors = [];
   // WebKit reports a first-visit offline fetch that a navigation cancelled; that fetch is retried on the next visit.

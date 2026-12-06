@@ -1,4 +1,4 @@
-// The eleven regions of the course (see DESIGN.md): each part of the path has its own colors, landscape and moon.
+// The twelve regions of the course (see DESIGN.md): each part of the path has its own colors, landscape and moon.
 const REGIONS = {
   1: { scene: 'ridges', ground: '#0b3a40', panel: '#0f4a52', far: '#12545c', near: '#0e4750', accent: '#ffb347', name: T('השער', 'The Gateway'), blurb: T('כאן הכול מתחיל. פקודה ראשונה, ואתם בפנים.', 'It all starts here. One command, and you are in.') },
   2: { scene: 'waves', ground: '#0b2f5c', panel: '#103c73', far: '#15487f', near: '#0f3b6c', accent: '#ff8a73', name: T('נהר הטקסט', 'River of Text'), blurb: T('בלינוקס הכול טקסט. מי שיודע לכוון אותו, שולט בנתונים.', 'In Linux everything is text. Direct it, and you rule the data.') },
@@ -10,7 +10,8 @@ const REGIONS = {
   8: { scene: 'wall', ground: '#470f16', panel: '#5a141c', far: '#6a1a23', near: '#551319', accent: '#ffb02e', name: T('חומת האש', 'The Firewall'), blurb: T('מאחורי החומה יש מי לשמור עליו. הגיע תורכם.', 'Behind the wall is someone to protect. Your turn.') },
   9: { scene: 'stacks', ground: '#3a1238', panel: '#4a1a47', far: '#572153', near: '#461a43', accent: '#ff9ec4', name: T('הארכיון', 'The Archive'), blurb: T('הידע שמבדיל בין מי שעבר למי שכמעט.', 'The knowledge between passing and almost.') },
   10: { scene: 'horizon', ground: '#06372f', panel: '#0a463d', far: '#0f5548', near: '#0c473d', accent: '#b79cff', name: T('גבולות חדשים', 'New Frontiers'), blurb: T('עוד הסמכות, עוד כלים, עוד עולמות לגלות.', 'More certifications, more tools, more worlds to explore.') },
-  11: { scene: 'arena', ground: '#0a0a0f', panel: '#16161f', far: '#1e1e2a', near: '#15151e', accent: '#ffc53d', name: T('הזירה', 'The Arena'), blurb: T('בלי רמזים ועם שעון. כאן מגלים שאתם מוכנים.', 'No hints, a clock running. Here you find out you are ready.') },
+  11: { scene: 'relay', ground: '#1c232e', panel: '#252e3b', far: '#2b3545', near: '#222a36', accent: '#5cf2c2', name: T('מגדל הפיקוד', 'The Command Tower'), blurb: T('פקודה אחת, ושרתים רבים זזים יחד. כאן המכונות עובדות בשבילכם.', 'One command, and many servers move together. Here the machines work for you.') },
+  12: { scene: 'arena', ground: '#0a0a0f', panel: '#16161f', far: '#1e1e2a', near: '#15151e', accent: '#ffc53d', name: T('הזירה', 'The Arena'), blurb: T('בלי רמזים ועם שעון. כאן מגלים שאתם מוכנים.', 'No hints, a clock running. Here you find out you are ready.') },
 };
 const REGION_INK = '#f5f8ff', REGION_MUTE = '#d6e0f0', REGION_ON_ACCENT = '#0a0d1a';
 
@@ -33,6 +34,13 @@ const SCENES = {
   wall: (r, c) => { let s = ''; for (let row = 0; row < 6; row++) for (let x = row % 2 ? -22 : -2; x < 390; x += 46) s += `<rect x="${x}" y="${156 + row * 25}" width="42" height="21" fill="${r() > .8 ? c.near : c.far}"/>`; for (let x = 20; x < 390; x += 56) s += `<path d="M${x} 156 q10 -${20 + r() * 26} 20 0z" fill="${c.accent}"/>`; return s; },
   stacks: (r, c) => { let s = ''; for (let x = 10; x < 390; x += 74) { for (let y = 142; y < 290; y += 34) { let bx = x; while (bx < x + 60) { const w = 6 + r() * 8, h = 18 + r() * 12; s += `<rect x="${bx.toFixed(0)}" y="${(y + 30 - h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${r() > .8 ? c.accent : c.far}"/>`; bx += w + 2; } s += `<rect x="${x - 3}" y="${y + 30}" width="68" height="3" fill="${c.near}"/>`; } } return s; },
   horizon: (r, c) => [160, 188, 212].map((y, i) => `<path d="M0 ${y} C110 ${y - 56} 260 ${y + 46} 390 ${y - 16}" fill="none" stroke="${c.accent}" stroke-opacity="${.75 - i * .2}" stroke-width="${16 - i * 4}"/>`).join('') + jagged(r, 240, 40, c.far) + jagged(r, 270, 26, c.near),
+  relay: (r, c) => {
+    const nodes = [30, 86, 138, 252, 304, 360].map(x => [x + r() * 10 - 5, 218 + r() * 30]);
+    return jagged(r, 226, 36, c.far) + nodes.map(([x, y]) => `<path d="M195 110L${x.toFixed(0)} ${(y - 8).toFixed(0)}" stroke="${c.accent}" stroke-opacity=".45" stroke-width="1.5"/>`).join('')
+      + `<rect x="181" y="104" width="28" height="196" fill="${c.near}"/><rect x="171" y="96" width="48" height="12" fill="${c.near}"/><circle cx="195" cy="86" r="7" fill="${c.accent}"/>`
+      + [130, 160, 190].map(y => `<rect x="190" y="${y}" width="10" height="5" fill="${c.accent}"/>`).join('')
+      + nodes.map(([x, y]) => `<rect x="${(x - 12).toFixed(0)}" y="${(y - 8).toFixed(0)}" width="24" height="17" fill="${c.near}"/><rect x="${(x - 7).toFixed(0)}" y="${(y - 2).toFixed(0)}" width="14" height="3" fill="${c.accent}"/>`).join('') + `<rect y="262" width="390" height="38" fill="${c.near}"/>`;
+  },
   arena: (r, c) => [0, 1, 2, 3].map(i => `<path d="M${-30 + i * 24} 300 A${225 - i * 24} ${190 - i * 34} 0 0 1 ${420 - i * 24} 300Z" fill="${i % 2 ? c.near : c.far}"/>`).join('') + Array.from({ length: 9 }, (_, i) => `<rect x="${24 + i * 41}" y="${120 + (i % 2) * 12}" width="4" height="30" fill="${c.accent}"/>`).join(''),
 };
 const mixColor = (hex, to, amount) => '#' + [1, 3, 5].map(i => { const a = parseInt(hex.slice(i, i + 2), 16), b = parseInt(to.slice(i, i + 2), 16); return Math.round(a + (b - a) * amount).toString(16).padStart(2, '0'); }).join('');

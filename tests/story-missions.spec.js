@@ -10,11 +10,11 @@ async function setup(page) {
 
 test('every world provides a localized story for the current unit', async ({ page }) => {
   await setup(page);
-  const result = await page.evaluate(() => Array.from({ length: 11 }, (_, i) => {
+  const result = await page.evaluate(() => Array.from({ length: 12 }, (_, i) => {
     const unit = { section: i + 1, title: { he: 'כותרת', en: 'Title' } };
     return ['he', 'en'].map(lang => window.StoryMissions.forUnit(unit, lang));
   }));
-  expect(result).toHaveLength(11);
+  expect(result).toHaveLength(12);
   for (const [he, en] of result) {
     expect(he.title).toBe('כותרת');
     expect(en.title).toBe('Title');
@@ -22,7 +22,7 @@ test('every world provides a localized story for the current unit', async ({ pag
     expect(en.text.length).toBeGreaterThan(10);
     expect(he.text).not.toBe(en.text);
   }
-  expect(new Set(result.map(pair => pair[1].text)).size).toBe(11);
+  expect(new Set(result.map(pair => pair[1].text)).size).toBe(12);
 });
 
 test('exam, locked, malformed and incomplete units have no story', async ({ page }) => {
@@ -31,7 +31,7 @@ test('exam, locked, malformed and incomplete units have no story', async ({ page
     window.StoryMissions.forUnit(null, 'he'),
     window.StoryMissions.forUnit({}, 'he'),
     window.StoryMissions.forUnit({ section: 0, title: { he: 'x', en: 'x' } }, 'he'),
-    window.StoryMissions.forUnit({ section: 12, title: { he: 'x', en: 'x' } }, 'he'),
+    window.StoryMissions.forUnit({ section: 13, title: { he: 'x', en: 'x' } }, 'he'),
     window.StoryMissions.forUnit({ section: '__proto__', title: { he: 'x', en: 'x' } }, 'he'),
     window.StoryMissions.forUnit({ section: 1, title: { he: 'x', en: 'x' }, exam: {} }, 'he'),
     window.StoryMissions.forUnit({ section: 1, title: { he: 'x', en: 'x' }, locked: true }, 'he'),
