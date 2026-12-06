@@ -1,0 +1,15 @@
+# Units 100-112 (RHCE in Ansible): the GitHub Actions Ubuntu 24.04 VM is the control node, with ansible-core from Ubuntu.
+# lab/setup.sh builds the managed nodes web1, web2 and db1 (AlmaLinux 10 containers, reached over SSH as devops with sudo)
+# and copies lab/ansible to /home/user/ansible. Each line copies that project into its own folder first: the learner sees the files that ran.
+# packages: ansible-core python3-venv
+# before: bash lab/setup.sh
+an-version	cp -r /home/user/ansible/. .	ansible --version | head -n 1
+an-version-full	cp -r /home/user/ansible/. .	ansible --version
+an-ping	cp -r /home/user/ansible/. .	ansible all -m ping
+an-site-1	cp -r /home/user/ansible/. .	ansible-playbook site.yml
+an-site-2	cp -r /home/user/ansible/. .	ansible-playbook site.yml
+an-dnf-1	cp -r /home/user/ansible/. .	ansible db1 -b -m ansible.builtin.dnf -a 'name=tree state=present'
+an-dnf-2	cp -r /home/user/ansible/. .	ansible db1 -b -m ansible.builtin.dnf -a 'name=tree state=present'
+an-probe-nav	true	ansible-navigator --version
+an-probe-coll	true	ansible-galaxy collection list 2>&1 | head -n 12
+an-probe-os	cp -r /home/user/ansible/. .	ansible web1 -m ansible.builtin.setup -a 'filter=ansible_distribution*'
