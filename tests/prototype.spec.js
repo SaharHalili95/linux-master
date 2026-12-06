@@ -747,6 +747,7 @@ test('Hebrew text keeps a leading dot or colon inside its command, and sentence 
   expect(await runs('לכן ap?le מוצאת')).toEqual(['ap?le']);
   expect(await runs('מה עושה grep -c? ומה עוד')).toEqual(['grep -c']);
   expect(await runs('התבנית "[0-9]" ו־"*.txt"')).toEqual(['"[0-9]"', '"*.txt"']);
+  expect(await runs('הקיצור !! מריץ שוב, ו־!5 מריץ את פקודה 5. למשל !sh מתוך less. כל הכבוד!')).toEqual(['!5', '5', '!sh', 'less']);
 });
 
 test('a sentence blank stays on the line of the word before it', async ({ page }) => {
