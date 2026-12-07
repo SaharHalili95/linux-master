@@ -34,7 +34,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
-      - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }} --grep-invert @part
+      - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }} --grep-invert @part --trace=retain-on-failure
+      # A failed test keeps its trace, so a flaky failure in CI can be read instead of guessed.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: traces-${{ matrix.project }}-${{ strategy.job-index }}
+          path: tests/test-results
+          retention-days: 14
 
   # Plays the course part by part, in parallel, so adding units does not slow the browser job.
   course:

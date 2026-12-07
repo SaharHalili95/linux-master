@@ -7,8 +7,9 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 // Hebrew text with commands inside: each command run becomes a left-to-right island, so it stays in one
 // piece and the punctuation around it (like a final ?) stays on the Hebrew side.
 // A run may open with dots, question marks or a colon when a name follows (.deb, ../logs, ?????.txt, :wq), and a vi command keeps its ! (:q!).
+// A history shortcut opens with ! (!5, !sh), so it never shows as 5!.
 // A quote opens a run only when a command follows, so the closing quote of a Hebrew phrase never swallows what comes next.
-const CODE_RUN = /:[A-Za-z0-9%/]+!?|(?:[.?]+(?=[A-Za-z0-9/~_-]))?(?:["'](?=\.?[A-Za-z0-9~/$_^*[(\\-])|[\^A-Za-z0-9~/$_<>|*={}[\]#%+&@\\-])(?:[\^A-Za-z0-9~/$_<>|*={}[\]"'#%+&@\\ .,:!?()-]*[A-Za-z0-9~/$_<>|*={}[\]"'#%+&@\\-])?/g;
+const CODE_RUN = /:[A-Za-z0-9%/]+!?|(?:[.?]+(?=[A-Za-z0-9/~_-])|!+(?=[A-Za-z0-9$-]))?(?:["'](?=\.?[A-Za-z0-9~/$_^*[(\\-])|[\^A-Za-z0-9~/$_<>|*={}[\]#%+&@\\-])(?:[\^A-Za-z0-9~/$_<>|*={}[\]"'#%+&@\\ .,:!?()-]*[A-Za-z0-9~/$_<>|*={}[\]"'#%+&@\\-])?/g;
 // A run must not carry half a pair: "builtin), alias" is two commands around a bracket that belongs to the sentence.
 function balancedPieces(run) {
   const cuts = new Set(), open = [], quotes = [...run.matchAll(/"/g)].map(q => q.index);
@@ -206,7 +207,7 @@ function openLives() { renderLives(); $('livesSheet').hidden = false; clearInter
 // The Trivia questions live on as light practice. They load on first use, so the app itself stays small.
 let triviaReady;
 function loadTrivia() {
-  triviaReady ||= Promise.all(['content', 'content.en'].map(name => new Promise((ok, fail) => { const tag = document.createElement('script'); tag.src = `data/${name}.js?v=30`; tag.onload = ok; tag.onerror = fail; document.head.append(tag); })));
+  triviaReady ||= Promise.all(['content', 'content.en'].map(name => new Promise((ok, fail) => { const tag = document.createElement('script'); tag.src = `data/${name}.js?v=31`; tag.onload = ok; tag.onerror = fail; document.head.append(tag); })));
   return triviaReady;
 }
 function triviaExercises(count) {

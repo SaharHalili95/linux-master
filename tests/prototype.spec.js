@@ -762,6 +762,7 @@ test('Hebrew text keeps a leading dot or colon inside its command, and sentence 
   expect(await runs('לכן ap?le מוצאת')).toEqual(['ap?le']);
   expect(await runs('מה עושה grep -c? ומה עוד')).toEqual(['grep -c']);
   expect(await runs('התבנית "[0-9]" ו־"*.txt"')).toEqual(['"[0-9]"', '"*.txt"']);
+  expect(await runs('הקיצור !! מריץ שוב, ו־!5 מריץ את פקודה 5. למשל !sh מתוך less. כל הכבוד!')).toEqual(['!5', '5', '!sh', 'less']);
 });
 
 test('a sentence blank stays on the line of the word before it', async ({ page }) => {
@@ -1121,7 +1122,9 @@ test('character catalog covers the course independently of lesson text', async (
     }));
     return { units, roles: Object.keys(catalog.characters), assets: catalog.assetPaths(), unknown: catalog.roleFor({ unit: 10000, section: 1 }) };
   });
-  expect(result.units).toHaveLength(99);
+  // Every unit the curriculum lists as live is in the course; planned units are not built yet.
+  const curriculum = fs.readFileSync(path.join(__dirname, '..', 'materials/curriculum.md'), 'utf8');
+  expect(result.units).toHaveLength(curriculum.match(/^\| \d+ \|/gm).length - (curriculum.match(/^\| \d+ \|.*\| planned \|$/gm) || []).length);
   for (const unit of result.units) {
     expect(result.roles).toContain(unit.role);
     expect(unit.role).toBe(unit.renamedRole);
