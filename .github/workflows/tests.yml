@@ -99,12 +99,17 @@ jobs:
         working-directory: tests
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The asset version check reads everything main has served, so this job needs main's full history.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci
       - name: ESLint
         run: npm run lint
+      - name: Asset versions (a changed asset gets a version main never served)
+        run: node --test versions-selftest.js && node versions.js ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
       - name: HTML validation
         run: npm run validate
       - name: Lighthouse (performance, accessibility, best practices, SEO)
