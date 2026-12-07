@@ -1,0 +1,9 @@
+---
+- name: Make sure tree is installed
+  hosts: web
+  become: true
+  tasks:
+    - name: Install the tree package
+      ansible.builtin.dnf:
+        name: tree
+        state: present
