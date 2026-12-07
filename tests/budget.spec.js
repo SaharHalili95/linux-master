@@ -21,13 +21,12 @@ test('page weight stays within budget', () => {
   for (const icon of ['icon-180.png', 'icon-192.png', 'icon-512.png']) expect(fs.statSync(path.join(root, icon)).size).toBeLessThan(40 * 1024);
 });
 
-for (const url of ['./', './?mode=trivia']) test(`the page only talks to itself and Google Fonts (${url})`, async ({ page }) => {
+for (const url of ['./', './?mode=trivia']) test(`the page only talks to itself (${url})`, async ({ page }) => {
   const hosts = new Set();
   page.on('request', r => hosts.add(new URL(r.url()).hostname));
   await page.goto(url);
   await page.waitForLoadState('networkidle');
-  const allowed = new Set(['localhost', 'fonts.googleapis.com', 'fonts.gstatic.com']);
-  expect([...hosts].filter(h => !allowed.has(h))).toEqual([]);
+  expect([...hosts].filter(h => h !== 'localhost')).toEqual([]);
 });
 
 // The first screen's largest paint is the stage art, drawn once the scripts run: nothing on the way may delay it.

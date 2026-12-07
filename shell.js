@@ -1069,7 +1069,8 @@ const COMMANDS = {
   },
   find(args) {
     const start = []; let i = 0;
-    while (i < args.length && !args[i].startsWith('-') && args[i] !== '!' && args[i] !== '(') start.push(args[i++]);
+    // As in GNU find, a lone - is a path, not a test: "find . - name x" looks in ., -, name and x.
+    while (i < args.length && !(args[i].startsWith('-') && args[i] !== '-') && args[i] !== '!' && args[i] !== '(') start.push(args[i++]);
     const tests = []; let maxdepth = Infinity, mindepth = 0, negate = false, exec = null, del = false;
     for (; i < args.length; i++) {
       const a = args[i];
