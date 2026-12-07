@@ -13,6 +13,10 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const LANGS = ['he', 'en'];
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const versionOf = (file, html = read('index.html')) => html.match(new RegExp(`${file.replace('.', '\\.')}\\?v=([\\w.-]+)`))?.[1];
+// The app's fonts, inlined with font-display: optional. A preloaded optional font is either ready for the first paint or
+// never swapped in, so no text reflows under the reader: a late swap of Secular One used to move the heading and the start button.
+const fontFaces = () => read('fonts.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/font-display: swap/g, 'font-display: optional').replace(/url\(fonts\//g, 'url(../../fonts/')
+  .replace(/\s+/g, ' ').replace(/ ?([{};:,]) ?/g, '$1').trim();
 
 // The app's scripts share one global scope in the page; here they share one vm context.
 function loadCourse() {
@@ -141,8 +145,8 @@ function page(c, cert, lang, known, landingV) {
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="../../icon-180.png?v=${versionOf('icon-180.png')}">
-  ${(lang === 'he' ? ['secularone-hebrew', 'secularone-latin', 'rubik-hebrew', 'rubik-latin'] : ['secularone-latin', 'rubik-latin']).map(f => `<link rel="preload" href="../../fonts/${f}.woff2" as="font" type="font/woff2" crossorigin="anonymous">`).join('\n  ')}
-  <link rel="stylesheet" href="../../fonts.css?v=${versionOf('fonts.css')}">
+  ${(lang === 'he' ? ['secularone-hebrew', 'secularone-latin', 'rubik-hebrew', 'rubik-latin', 'jetbrainsmono-latin'] : ['secularone-latin', 'rubik-latin', 'rubik-hebrew', 'jetbrainsmono-latin']).map(f => `<link rel="preload" href="../../fonts/${f}.woff2" as="font" type="font/woff2" crossorigin="anonymous">`).join('\n  ')}
+  <style>${fontFaces()}</style>
   <link rel="stylesheet" href="../../landing.css?v=${landingV}">
   ${regionStyle(c, [cert.region, ...parts, mock.section, ...others.map(o => o.region)])}
   <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>

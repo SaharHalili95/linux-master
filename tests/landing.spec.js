@@ -70,6 +70,17 @@ for (const { cert, lang, path: at } of PAGES) {
     const links = await page.locator('a[href]').evaluateAll(as => [...new Set(as.map(a => a.href).filter(h => h.startsWith(location.origin)))]);
     for (const link of links) expect((await page.request.get(link)).status(), link).toBe(200);
 
+    // Every font the page draws with is preloaded and optional: ready for the first paint and never swapped in later.
+    // On CI's Linux fonts, JetBrains Mono without a preload swapped in after the first paint and moved the hero.
+    const fonts = await page.evaluate(() => ({
+      used: [...new Set(performance.getEntriesByType('resource').filter(r => r.name.endsWith('.woff2')).map(r => r.name))],
+      preloaded: [...document.querySelectorAll('link[rel="preload"][as="font"]')].map(l => l.href),
+      swapping: [...document.fonts].filter(f => f.display !== 'optional').map(f => `${f.family} ${f.unicodeRange}`),
+    }));
+    expect(fonts.used.length).toBeGreaterThan(0);
+    expect(fonts.used.filter(u => !fonts.preloaded.includes(u)), 'fonts loaded without a preload').toEqual([]);
+    expect(fonts.swapping, 'fonts that could swap in after the first paint').toEqual([]);
+
     expect(await axe(page)).toEqual([]);
     expect(outside, 'the page loads only its own files').toEqual([]);
     expect(failed).toEqual([]);
