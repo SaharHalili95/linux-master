@@ -168,7 +168,7 @@ const UNIT_4 = {
         why: { 'grep . "*.py"': T('grep מחפשת בתוך קבצים, לא שמות.', 'grep searches inside files, not their names.'), 'ls -name "*.py"': T('ל־ls אין ‎-name.', 'ls has no -name.'), 'find "*.py" -name .': T('קודם איפה מחפשים, אחר כך ‎-name והתבנית.', 'First where to search, then -name and the pattern.') } },
       { type: 'teach', cmd: 'find -type d', name: 'type', text: T('‎-type d מוצאת רק תיקיות. ‎-type f מוצאת רק קבצים.', '-type d finds only folders. -type f finds only files.'), demo: [[], 'find . -type d'] },
       { type: 'tiles', prompt: T('מצאו את כל קבצי ה־.jpg מהתיקייה הנוכחית', 'Find every .jpg file from the current folder'), answer: 'find . -name "*.jpg"', tiles: ['find', '.', '-name', '"*.jpg"', 'grep', '-type'] },
-      { type: 'terminal', prompt: T('מצאו איפה מסתתר הקובץ cv.pdf', 'Find where cv.pdf is hiding'), hint: T('find . -name ואחריה שם הקובץ', 'find . -name, then the file name'), goal: (sh, log) => log.some(l => /^find\b/.test(l.cmd) && l.out.includes('docs/cv.pdf')), solve: ['find . -name cv.pdf'] },
+      { type: 'terminal', prompt: T('מצאו איפה מסתתר הקובץ cv.pdf', 'Find where cv.pdf is hiding'), hint: T('find . -name ואחריה שם הקובץ', 'find . -name, then the file name'), goal: (sh, log) => log.some(l => /^find\b/.test(l.cmd) && l.out.trim().split('\n').every(x => /(^|\/)docs\/cv\.pdf$/.test(x))), solve: ['find . -name cv.pdf'] },
     ] },
     { title: T('חזרה', 'Review'), exercises: [
       { type: 'teach', cmd: 'grep -n', name: 'line number', text: T('מדפיסה לפני כל שורה שנמצאה את המספר שלה בקובץ, ואחריו נקודתיים.', 'Prints the line number in the file before each matching line, followed by a colon.'), demo: [[], 'grep -n ERROR logs/app.log'] },
