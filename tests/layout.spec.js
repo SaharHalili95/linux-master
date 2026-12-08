@@ -31,3 +31,17 @@ for (const lang of ['he', 'en']) {
     expect(errors).toEqual([]);
   });
 }
+
+// The page runs edge to edge (viewport-fit=cover), as in the iPhone app and a home-screen web app, so its first line
+// must start below a notch and its end stay above the home indicator. Without a notch it keeps its usual spacing.
+test('the legal page keeps clear of a notch and the home indicator', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'safe areas are emulated through the Chromium devtools protocol');
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto('./legal.html');
+  expect((await page.locator('.back').boundingBox()).y).toBe(40);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34, left: 0, right: 0 } });
+  await page.reload();
+  expect((await page.locator('.back').boundingBox()).y).toBe(40 + 59);
+  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom))).toBe(72 + 34);
+});
