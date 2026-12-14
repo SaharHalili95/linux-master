@@ -290,6 +290,15 @@ test('saved progress survives new units, and the path opens scrolled to the curr
   expect(state.done).toEqual(keys);
 });
 
+test('mock exams sit in part 12, the last part, and keep saved progress', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('linux-master-proto', JSON.stringify({ sound: false, done: ['u78-exam'] })); });
+  await page.reload();
+  const parts = await page.evaluate(() => ({ last: Math.max(...COURSE.map(u => u.section)), exams: [...new Set(COURSE.filter(u => u.exam).map(u => u.section))] }));
+  expect(parts).toEqual({ last: 12, exams: [12] });
+  await expect(page.locator('.region[data-part="12"] .unit-banner[data-unit="78"] + .nodes .node.exam')).toHaveClass(/\bdone\b/);
+});
+
 test('every part gets one header, in order, and units show their exams', async ({ page }) => {
   await page.goto('./');
   const parts = await page.evaluate(() => [...new Set(COURSE.map(u => u.section))]);
@@ -386,7 +395,7 @@ test('every mock exam can be opened from the start, and the hands-on exams say t
 });
 
 // One test per part, each starting where the earlier parts end, so CI can play the parts side by side.
-for (let part = 1; part <= 11; part++) test(`part ${part} can be played to the end, unit after unit @content @part${part}`, async ({ page }) => {
+for (let part = 1; part <= 12; part++) test(`part ${part} can be played to the end, unit after unit @content @part${part}`, async ({ page }) => {
   test.setTimeout(600_000);
   const errors = [];
   // WebKit reports a first-visit offline fetch that a navigation cancelled; that fetch is retried on the next visit.
@@ -450,7 +459,7 @@ test('every exercise in every unit is answerable and fully translated @content',
     expect(map.flatMap(o => o.terms.filter(term => !text.includes(term.toLowerCase())).map(term => `${o.id}: ${term}`)), `${file} terms the course never mentions`).toEqual([]);
   }
   for (const unit of COURSE.filter(u => u.exam)) {
-    expect(['L', 'R', 'F', 'E', 'S', 'C'], `unit ${unit.unit}`).toContain(unit.exam.tag);
+    expect(['L', 'R', 'F', 'E', 'S', 'C', 'A'], `unit ${unit.unit}`).toContain(unit.exam.tag);
     expect(COURSE.filter(u => !u.locked && !u.exam && u.exams?.some(e => e.startsWith(unit.exam.tag))).length, `unit ${unit.unit} has units to draw from`).toBeGreaterThan(0);
     walk(unit);
   }
@@ -520,29 +529,35 @@ test('corrupted saved progress does not break Learn mode', async ({ page }) => {
 test('every official exam objective maps to a real unit, and every unit teaches some objective', () => {
   const root = path.join(__dirname, '..');
   const load = f => JSON.parse(fs.readFileSync(path.join(root, 'materials/objectives', f), 'utf8'));
-  const [lpic, rhcsa, lfcs, essentials, suse, linuxPlus] = ['lpic1.json', 'rhcsa.json', 'lfcs.json', 'linux-essentials.json', 'suse-sca.json', 'linux-plus.json'].map(load);
+  const [lpic, rhcsa, lfcs, essentials, suse, linuxPlus, rhce] = ['lpic1.json', 'rhcsa.json', 'lfcs.json', 'linux-essentials.json', 'suse-sca.json', 'linux-plus.json', 'rhce-ansible.json'].map(load);
   expect(essentials).toHaveLength(19);
   expect(essentials.reduce((s, o) => s + o.weight, 0), 'Linux Essentials weights are its 40 questions').toBe(40);
   expect(linuxPlus).toHaveLength(29);
   expect(suse).toHaveLength(18);
+  expect(rhce, 'one entry per top-level EX294 study point').toHaveLength(14);
   const units = [...fs.readFileSync(path.join(root, 'materials/curriculum.md'), 'utf8').matchAll(/^\| (\d+) \|/gm)].map(m => Number(m[1]));
-  expect([...units].sort((a, b) => a - b)).toEqual(Array.from({ length: 99 }, (_, i) => i + 1));
+  expect([...units].sort((a, b) => a - b)).toEqual(Array.from({ length: 113 }, (_, i) => i + 1));
   expect(lpic).toHaveLength(42);
   for (const exam of ['101-500', '102-500']) expect(lpic.filter(o => o.exam === exam).reduce((s, o) => s + o.weight, 0), exam).toBe(60);
   const mapped = new Set();
-  for (const o of [...lpic, ...rhcsa, ...lfcs, ...essentials, ...suse, ...linuxPlus]) { expect(o.units.length, o.id).toBeGreaterThan(0); for (const u of o.units) { expect(units, o.id).toContain(u); mapped.add(u); } }
-  for (const u of units.filter(n => n <= 77 || (n >= 81 && n <= 96))) expect(mapped.has(u), `unit ${u} teaches no objective`).toBe(true);
+  for (const o of [...lpic, ...rhcsa, ...lfcs, ...essentials, ...suse, ...linuxPlus, ...rhce]) { expect(o.units.length, o.id).toBeGreaterThan(0); for (const u of o.units) { expect(units, o.id).toContain(u); mapped.add(u); } }
+  for (const u of units.filter(n => n <= 77 || (n >= 81 && n <= 96) || (n >= 100 && n <= 112))) expect(mapped.has(u), `unit ${u} teaches no objective`).toBe(true);
 });
 
 test('each certification track keeps exactly the units its official objectives map to, plus its mock exam', async ({ page }) => {
   const root = path.join(__dirname, '..');
   await page.goto('./');
   const tags = await page.evaluate(() => Object.fromEntries(COURSE.map(u => [u.unit, u.exams || []])));
-  for (const [tag, file] of [['L', 'lpic1.json'], ['R', 'rhcsa.json'], ['F', 'lfcs.json'], ['E', 'linux-essentials.json'], ['S', 'suse-sca.json'], ['C', 'linux-plus.json']])
+  // A unit the curriculum still lists as planned is not in the course yet.
+  const planned = new Set([...fs.readFileSync(path.join(root, 'materials/curriculum.md'), 'utf8').matchAll(/^\| (\d+) \|.*\| planned \|$/gm)].map(m => Number(m[1])));
+  for (const u of planned) expect(tags[u], `unit ${u} is in the course, mark it live in curriculum.md`).toBeUndefined();
+  for (const [tag, file] of [['L', 'lpic1.json'], ['R', 'rhcsa.json'], ['F', 'lfcs.json'], ['E', 'linux-essentials.json'], ['S', 'suse-sca.json'], ['C', 'linux-plus.json'], ['A', 'rhce-ansible.json']])
     for (const o of JSON.parse(fs.readFileSync(path.join(root, 'materials/objectives', file), 'utf8')))
-      for (const u of o.units) {
-        const want = tag === 'E' || tag === 'C' ? `${tag}${o.id}` : tag === 'S' ? o.id : tag;
-        expect(tags[u].some(e => e.startsWith(want)), `unit ${u} teaches ${o.id} but is not tagged ${want}`).toBe(true);
+      for (const u of o.units.filter(n => !planned.has(n))) {
+        const want = tag === 'E' || tag === 'C' ? `${tag}${o.id}` : tag === 'S' || tag === 'A' ? o.id : tag;
+        // A1 must not pass on a tag A10.
+        const has = tag === 'A' ? tags[u].includes(want) : tags[u].some(e => e.startsWith(want));
+        expect(has, `unit ${u} teaches ${o.id} but is not tagged ${want}`).toBe(true);
       }
 });
 
@@ -1111,7 +1126,9 @@ test('character catalog covers the course independently of lesson text', async (
     }));
     return { units, roles: Object.keys(catalog.characters), assets: catalog.assetPaths(), unknown: catalog.roleFor({ unit: 10000, section: 1 }) };
   });
-  expect(result.units).toHaveLength(99);
+  // Every unit the curriculum lists as live is in the course; planned units are not built yet.
+  const curriculum = fs.readFileSync(path.join(__dirname, '..', 'materials/curriculum.md'), 'utf8');
+  expect(result.units).toHaveLength(curriculum.match(/^\| \d+ \|/gm).length - (curriculum.match(/^\| \d+ \|.*\| planned \|$/gm) || []).length);
   for (const unit of result.units) {
     expect(result.roles).toContain(unit.role);
     expect(unit.role).toBe(unit.renamedRole);

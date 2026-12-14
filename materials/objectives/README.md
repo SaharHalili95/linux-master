@@ -9,6 +9,7 @@ Downloaded 2026-11-01 from the official pages. Each entry lists the units (from 
 | `lpic1.json` | LPIC-1 v5.0 (exams 101-500 and 102-500) | https://wiki.lpi.org/wiki/LPIC-1_Objectives_V5.0 | 42 objectives with weight and the official list of files, terms and utilities |
 | `rhcsa.json` | RHCSA EX200 | https://www.redhat.com/en/services/training/ex200-red-hat-certified-system-administrator-rhcsa-exam | 62 tasks in 10 areas, in short form |
 | `lfcs.json` | LFCS | https://training.linuxfoundation.org/certification/linux-foundation-certified-sysadmin-lfcs/ | 34 competencies in 5 weighted domains, in short form |
+| `rhce-ansible.json` | RHCE in Ansible, exam EX294 | https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux | 14 study points (read 2026-12-04), each with its official sub-points; `A1` points at the RHCSA mock exam, since the RHCSA track teaches those tasks |
 
 How to use them when writing a unit:
 
@@ -22,3 +23,5 @@ Notes from the official pages (2026-11-01):
 - LPIC-1 v5.0 has no objective 104.4 and no SQL. Exams 101 and 102 each weigh 60.
 - RHCSA no longer lists containers. It does list Flatpak, tuned profiles, a persistent journal, VFAT, NFS and autofs, and SELinux port labels and booleans.
 - LFCS weights: Operations Deployment 25%, Networking 25%, Storage 20%, Essential Commands 20%, Users and Groups 10%. It includes libvirt, containers, NAT, bridges and bonding, reverse proxies, Git, SSL certificates and LDAP accounts.
+
+Notes from the EX294 page (2026-12-04): Red Hat publishes no passing score. Configurations must persist after a reboot. The exam expects ansible-navigator, Git and VS Code with an Ansible development container, besides ansible-playbook.

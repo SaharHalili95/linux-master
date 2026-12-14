@@ -1,6 +1,6 @@
-# Curriculum: 99 units, from zero to Linux certification
+# Curriculum: 113 units, from zero to Linux certification
 
-Goal (owner's words): a learner who finishes the course can pass the best official Linux certifications. The course covers the union of six exams:
+Goal (owner's words): a learner who finishes the course can pass the best official Linux certifications. The course covers the union of seven exams:
 
 - **LPIC-1** v5.0 (LPI, exams 101-500 and 102-500): multiple choice and fill-in. The app can prepare for it almost fully. Tag: `L` + objective, e.g. `L103.7`.
 - **RHCSA** EX200 on RHEL 10 (Red Hat): hands-on tasks. The app teaches all the knowledge; the learner should still practise on a real VM before the exam. Tag: `R`.
@@ -8,6 +8,7 @@ Goal (owner's words): a learner who finishes the course can pass the best offici
 - **Linux Essentials** 010-200 (LPI). Tag: `E`.
 - **SUSE SCA** in SLES 16. Tag: `S`.
 - **CompTIA Linux+** XK0-006. Tag: `C`.
+- **RHCE in Ansible** (Red Hat): RHCSA plus exam EX294, hands-on tasks with Ansible on RHEL 10. The app teaches the knowledge and shows real runs; the learner should still practise on VMs before the exam. Tag: `A` + study point, e.g. `A11`.
 
 Shape (Duolingo style), unchanged from units 1-6: **parts → units → lessons**. A unit has 4 lessons of 6-8 exercises, a chest after lesson 2 and a boss. About 31 exercises per unit, about 3,000 in the whole course.
 
@@ -160,22 +161,45 @@ Linux Essentials (E), SUSE SCA (S) and CompTIA Linux+ (C). See [the design](../d
 | 95 | Python and AI for administrators | `python3 -m venv`, `pip`, data types, PEP 8, responsible AI use | C | concept | live |
 | 96 | Monitoring and troubleshooting method | SLA/SLO/SLI, SNMP, alerts, log aggregation, troubleshooting scenarios | C | concept | live |
 
-## Part 11: Mock exams (units 78-80, 97-99)
+## Part 11: Automation (units 100-112)
 
-| # | Unit | Content | Exams |
-| --- | --- | --- | --- |
-| 78 | LPIC-1 mock exam | 60 questions from the LPIC-tagged bank, weighted by objective, 90 minutes, pass at 500/800 | L |
-| 79 | RHCSA mock exam | 20 task-style questions on the R-tagged bank, no hints | R |
-| 80 | LFCS mock exam | 20 task-style questions on the F-tagged bank, weighted by the 6 domains | F |
-| 97 | Linux Essentials mock exam | 40 questions, one per objective first, 60 minutes, pass at 500/800 | E |
-| 98 | SUSE SCA mock exam | 70 questions on SLES 16 topics, 90 minutes, pass at 70% | S |
-| 99 | CompTIA Linux+ mock exam | 60 questions across the five domains, 90 minutes, pass at 720/900 | C |
+RHCE in Ansible (A), exam EX294. See [the design](../docs/superpowers/specs/2026-12-04-next-certs-design.md) and [the plan](../docs/superpowers/plans/2026-12-06-rhce-ansible.md).
 
-The official objectives of all six exams, mapped to these units, are in [objectives/](objectives/). Every LPIC-1 v5.0 objective (101.1 to 110.3; v5.0 has no 104.4 and no SQL objective) appears in at least one unit above; `tests/prototype.spec.js` checks that every objective tag is covered.
+| # | Unit | Commands and ideas | Exams | Sim | Status |
+| --- | --- | --- | --- | --- | --- |
+| 100 | How Ansible works | control node, managed nodes, modules, idempotence, `ansible-core`, `ansible --version` | A | 🎞 | live |
+| 101 | Inventory and configuration | INI and YAML inventories, `[group:children]`, host ranges, patterns, `ansible.cfg`, `ansible-config`, `ansible-inventory --graph` | A | 🎞 | planned |
+| 102 | Reaching managed nodes | `ssh-keygen`, `ssh-copy-id`, `authorized_key`, `remote_user`, `become`, ad hoc commands | A | 🎞 | planned |
+| 103 | Your tools | `ansible-navigator`, `ansible-navigator.yml`, `ansible-doc`, content collections, Git, VS Code and a development container | A | 🎞 | planned |
+| 104 | First playbooks | YAML, plays and tasks, FQCN module names, `--syntax-check`, `--check`, the PLAY RECAP | A | 🎞 | planned |
+| 105 | Variables and facts | `vars`, `vars_files`, `group_vars`, `host_vars`, precedence, `register`, `debug`, `ansible_facts`, `hostvars` | A | 🎞 | planned |
+| 106 | Task control | `loop`, `when`, handlers and `notify`, tags | A | 🎞 | planned |
+| 107 | When tasks fail | `ignore_errors`, `failed_when`, `changed_when`, `block`, `rescue`, `always`, `force_handlers` | A | 🎞 | planned |
+| 108 | Files and templates | `copy`, `file`, `lineinfile`, `blockinfile`, `fetch`, `stat`, Jinja2 templates | A | 🎞 | planned |
+| 109 | Ansible Vault | `ansible-vault` create, view, edit, encrypt and rekey, `--vault-id`, vaulted `group_vars` | A | 🎞 | planned |
+| 110 | Roles and content collections | role layout, `ansible-galaxy`, `requirements.yml`, RHEL system roles, import and include | A | 🎞 | planned |
+| 111 | Automating RHCSA tasks 1 | `dnf`, `yum_repository`, `service`, `firewalld`, SELinux modules, boot target, `reboot` | A | 🎞 | planned |
+| 112 | Automating RHCSA tasks 2 | `parted`, `lvg`, `lvol`, `filesystem`, `mount`, `user`, `group`, `cron`, `at`, `archive`, time sync | A | 🎞 | planned |
+
+## Part 12: Mock exams (units 78-80, 97-99, 113)
+
+| # | Unit | Content | Exams | Status |
+| --- | --- | --- | --- | --- |
+| 78 | LPIC-1 mock exam | 60 questions from the LPIC-tagged bank, weighted by objective, 90 minutes, pass at 500/800 | L | live |
+| 79 | RHCSA mock exam | 20 task-style questions on the R-tagged bank, no hints | R | live |
+| 80 | LFCS mock exam | 20 task-style questions on the F-tagged bank, weighted by the 6 domains | F | live |
+| 97 | Linux Essentials mock exam | 40 questions, one per objective first, 60 minutes, pass at 500/800 | E | live |
+| 98 | SUSE SCA mock exam | 70 questions on SLES 16 topics, 90 minutes, pass at 70% | S | live |
+| 99 | CompTIA Linux+ mock exam | 60 questions across the five domains, 90 minutes, pass at 720/900 | C | live |
+| 113 | RHCE in Ansible mock exam | 20 task-style questions on the A-tagged bank, no hints, pass at 70% | A | planned |
+
+The official objectives of all seven exams, mapped to these units, are in [objectives/](objectives/). Every LPIC-1 v5.0 objective (101.1 to 110.3; v5.0 has no 104.4 and no SQL objective) appears in at least one unit above; `tests/prototype.spec.js` checks that every objective tag is covered.
 
 ## Sources
 
 - LPIC-1 v5.0 objectives: https://www.lpi.org/our-certifications/lpic-1-overview
 - RHCSA EX200 objectives: https://www.redhat.com/en/services/training/ex200-red-hat-certified-system-administrator-rhcsa-exam
 - LFCS domains: https://training.linuxfoundation.org/certification/linux-foundation-certified-sysadmin-lfcs/
+- RHCE in Ansible, EX294 study points: https://www.redhat.com/en/services/training/ex294-red-hat-certified-engineer-rhce-exam-red-hat-enterprise-linux
+- AU294 course outline: https://www.redhat.com/en/services/training/au294-red-hat-linux-automation-with-ansible
 - Command examples from [tldr/](tldr/) where they fit, with credit.
