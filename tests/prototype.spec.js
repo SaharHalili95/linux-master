@@ -993,6 +993,9 @@ for (const pixelRatio of [1.25, 3]) test(`retina background clears its full surf
   const page = await context.newPage();
   try {
     await page.goto('./');
+    // WebKit on Linux can hold back animation frames from a page that has had no input yet, and this test only waits on
+    // frames. In CI's image a stalled page restarted on the first mouse move, as a real page does once someone touches it.
+    await page.mouse.move(1, 1);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(dpr => ['pathField', 'pathBolts'].every(id => { const c = document.getElementById(id); return c.width >= Math.floor(390 * dpr) && c.height >= Math.floor(844 * dpr); }), pixelRatio);
     for (const id of ['pathField', 'pathBolts']) {
