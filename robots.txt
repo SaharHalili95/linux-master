@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://saharhalili95.github.io/linux-master/sitemap.xml

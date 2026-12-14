@@ -16,6 +16,6 @@
   {"id": "014.4", "exam": "010-200", "title": "Network Configuration", "weight": 2, "units": [51, 52, 53, 54, 55], "terms": ["ip route", "ip addr", "ss", "/etc/resolv.conf", "/etc/hosts", "resolvectl", "SLAAC", "DHCPv6", "ping", "host"]},
   {"id": "015.1", "exam": "010-200", "title": "Remote Logins, File Transfers and Elevated Permissions", "weight": 2, "units": [35, 56, 57], "terms": ["sudo", "su", "ssh", "scp", "ssh-keygen", "authorized_keys"]},
   {"id": "015.2", "exam": "010-200", "title": "User and Group Management", "weight": 2, "units": [33, 34, 67], "terms": ["/etc/passwd", "/etc/shadow", "/etc/group", "/etc/skel", "id", "last", "wtmpdb", "useradd", "groupadd", "passwd"]},
-  {"id": "015.3", "exam": "010-200", "title": "File System Permissions and Ownership", "weight": 2, "units": [22, 23], "terms": ["ls -l", "chmod", "chown"]},
+  {"id": "015.3", "exam": "010-200", "title": "Filesystem Permissions and Ownership", "weight": 2, "units": [22, 23], "terms": ["ls -l", "chmod", "chown"]},
   {"id": "015.4", "exam": "010-200", "title": "Special Directories and Files", "weight": 1, "units": [21, 24, 25], "terms": ["/tmp", "/var/tmp", "sticky", "ls -d", "ln -s"]}
 ]
