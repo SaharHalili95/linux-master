@@ -23,8 +23,8 @@ an-copy-id	true	ssh-copy-id devops@web1
 an-id	true	ansible web1 -m ansible.builtin.command -a id -o
 an-id-b	true	ansible web1 -b -m ansible.builtin.command -a id -o
 an-root	true	ansible web1 -u root -m ping -o
-an-cmd-pipe	true	ansible web1 -m ansible.builtin.command -a 'ls /etc | wc -l' -o
-an-shell-pipe	true	ansible web1 -m ansible.builtin.shell -a 'ls /etc | wc -l' -o
+an-cmd-var	true	ansible web1 -m ansible.builtin.command -a 'echo $HOME' -o
+an-shell-var	true	ansible web1 -m ansible.builtin.shell -a 'echo $HOME' -o
 an-sudoers	true	ansible web1 -b -m ansible.builtin.command -a 'cat /etc/sudoers.d/devops' -o
 an-copy-1	true	ansible web -b -m ansible.builtin.copy -a 'content="Managed by Ansible\n" dest=/etc/motd' | grep -E '^web|"changed"'
 an-copy-2	true	ansible web -b -m ansible.builtin.copy -a 'content="Managed by Ansible\n" dest=/etc/motd' | grep -E '^web|"changed"'
@@ -32,8 +32,6 @@ an-motd	true	ansible web -m ansible.builtin.command -a 'cat /etc/motd' -o
 an-authkey	true	ansible web1 -m ansible.posix.authorized_key -a "user=devops key={{ lookup('file', '~/.ssh/id_ed25519.pub') }}" | grep -E '^web|"changed"'
 an-nav-version	true	ansible-navigator --version
 an-nav-run	true	ansible-navigator run site.yml | grep ok= | tr -s ' '
-an-nav-doc	true	ansible-navigator doc ansible.builtin.ping | head -n 6
-an-doc-s	true	ansible-doc -s ansible.builtin.ping
 an-doc-l	true	ansible-doc -l ansible.posix | cut -d' ' -f1 | head -n 5
 an-coll-list	true	ansible-galaxy collection list ansible.posix
 an-git-clone	rm -rf /srv/git /home/user/proj && git init -q --bare -b main /srv/git/ansible.git && chown -R user: /srv/git && sudo -u user -H git config --global user.name 'Dana Cohen' && sudo -u user -H git config --global user.email dana@example.com && sudo -u user -H git config --global init.defaultBranch main	cd ~ && git clone /srv/git/ansible.git proj

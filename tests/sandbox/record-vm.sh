@@ -15,7 +15,7 @@ as=$(sed -n 's/^# user: //p' "$list"); dir=$(sed -n 's/^# cwd: //p' "$list")
 while IFS=$'\t' read -r id setup cmd; do
   [ -z "$cmd" ] && { cmd=$setup; setup=; }
   if [ -n "$dir" ]; then d=$dir; else d=$(mktemp -d); sudo chown user "$d"; fi
-  sudo timeout 60 bash -c "cd $d && $setup" > "$out/$id.setup" 2>&1; sudo ${as:+-u "$as" -H} timeout 60 bash -c "cd $d && $cmd" > "$out/$id.out" 2>&1 || true
+  sudo timeout 60 bash -c "cd $d && $setup" > "$out/$id.setup" 2>&1; sudo ${as:+-u "$as" -H} env -u XDG_CONFIG_HOME timeout 60 bash -c "cd $d && $cmd" > "$out/$id.out" 2>&1 || true
 done < "$out/cmds.tsv"
 mkdir -p "$out/setup" && mv "$out"/*.setup "$out/setup/" 2>/dev/null
 ls "$out" | wc -l
