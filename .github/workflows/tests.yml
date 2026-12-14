@@ -34,7 +34,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
-      - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }} --grep-invert @part --trace=retain-on-failure
+      # Tests of one file are spread over workers and shards: prototype.spec.js alone takes about 13 minutes on WebKit,
+      # and run as one file it kept one worker busy while the other sat idle, so shard 2/2 ran 16-20 of its 20 minutes.
+      - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }} --grep-invert @part --fully-parallel --trace=retain-on-failure
       # A failed test keeps its trace, so a flaky failure in CI can be read instead of guessed.
       - uses: actions/upload-artifact@v4
         if: failure()
