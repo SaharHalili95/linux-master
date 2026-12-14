@@ -23,8 +23,8 @@ an-copy-id	true	ssh-copy-id devops@web1
 an-id	true	ansible web1 -m ansible.builtin.command -a id -o
 an-id-b	true	ansible web1 -b -m ansible.builtin.command -a id -o
 an-root	true	ansible web1 -u root -m ping -o
-an-cmd-var	true	ansible web1 -m ansible.builtin.command -a 'echo $HOME' -o
-an-shell-var	true	ansible web1 -m ansible.builtin.shell -a 'echo $HOME' -o
+an-cmd-pipe	true	ansible web1 -m ansible.builtin.command -a 'echo hi | tr a-z A-Z' -o
+an-shell-pipe	true	ansible web1 -m ansible.builtin.shell -a 'echo hi | tr a-z A-Z' -o
 an-sudoers	true	ansible web1 -b -m ansible.builtin.command -a 'cat /etc/sudoers.d/devops' -o
 an-copy-1	true	ansible web -b -m ansible.builtin.copy -a 'content="Managed by Ansible\n" dest=/etc/motd' | grep -E '^web|"changed"'
 an-copy-2	true	ansible web -b -m ansible.builtin.copy -a 'content="Managed by Ansible\n" dest=/etc/motd' | grep -E '^web|"changed"'
