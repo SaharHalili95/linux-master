@@ -868,7 +868,7 @@ function filePeeks(fx, cmds) {
     for (const word of c.split(/[\s|;&<>]+/)) { const p = word && sh.abs(word); if (p && start.files.has(p) && !peek.has(p) && start.files.get(p).link === undefined) peek.set(p, [word, start.files.get(p).content]); }
     try { sh.run(c); } catch { /* unsupported commands only change what is shown */ }
   }
-  return [...peek.values()].map(([name, content]) => { const card = el('div', 'file-peek'); card.append(el('div', 'file-peek-h', t('fileHas', name)), Object.assign(el('pre', '', content.replace(/\n$/, '') || t('emptyFile')), { dir: 'ltr' })); return card; });
+  return [...peek.values()].map(([name, content]) => { const card = el('div', 'file-peek'); const head = el('div', 'file-peek-h'); head.append(bidi(t('fileHas', name))); card.append(head, Object.assign(el('pre', '', content.replace(/\n$/, '') || t('emptyFile')), { dir: 'ltr' })); return card; });
 }
 function outputOptions(root, right, wrong) {
   const options = shuffle([right, ...[...new Set(wrong.filter(w => w !== right))].slice(0, 3)]);
