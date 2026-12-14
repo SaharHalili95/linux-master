@@ -10,7 +10,8 @@
     8: { he: 'בחומת האש בוחנים דרכים להגן על המערכת.', en: 'At the Firewall, explore ways to protect the system.' },
     9: { he: 'בארכיון מרחיבים את ארגז הכלים ואת הידע השימושי.', en: 'In the Archive, expand your toolkit and practical knowledge.' },
     10: { he: 'בגבולות החדשים מגלים כלים ונושאים נוספים של לינוקס.', en: 'At New Frontiers, discover more Linux tools and topics.' },
-    11: { he: 'בזירה חוזרים על הידע וממשיכים להתכונן לאתגרים.', en: 'In the Arena, revisit your knowledge and prepare for challenges.' }
+    11: { he: 'במגדל הפיקוד לומדים לנהל שרתים רבים בבת אחת.', en: 'At the Command Tower, learn to run many servers at once.' },
+    12: { he: 'בזירה חוזרים על הידע וממשיכים להתכונן לאתגרים.', en: 'In the Arena, revisit your knowledge and prepare for challenges.' }
   });
   const opening = Object.freeze({
     1: { he: 'בשער לומדים להתמצא בתיקיות עם pwd, ‏ls ו־cd.', en: 'At the Gateway, explore directory navigation with pwd, ls and cd.' },

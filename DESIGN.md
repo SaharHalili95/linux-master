@@ -7,7 +7,7 @@ Nothing is copied from them, and the look stays away from Duolingo's chunky butt
 
 ## The idea
 
-The course is a digital world. Each of the 11 parts is a region with its own landscape, colors, name and one or two
+The course is a digital world. Each of the 12 parts is a region with its own landscape, colors, name and one or two
 lines about why it matters. The learner is a hero: the terminal mascot gains ranks, and each command learned is a power.
 Inside a lesson the world steps back and the terminal is the star.
 
@@ -25,7 +25,8 @@ Inside a lesson the world steps back and the terminal is the star.
 | 8 | Security | The Firewall | crimson | ember | wall |
 | 9 | More exam topics | The Archive | plum | rose | stacks |
 | 10 | More certifications | New Frontiers | aurora green | violet | horizon |
-| 11 | Mock exams | The Arena | black | gold | arena |
+| 11 | Automation (RHCE in Ansible) | The Command Tower | graphite | mint | relay: a control tower linked to server nodes |
+| 12 | Mock exams | The Arena | black | gold | arena |
 
 Scenes are drawn in SVG from one small generator, so there are no image downloads and offline stays small.
 

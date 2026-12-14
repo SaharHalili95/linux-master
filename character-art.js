@@ -7,7 +7,7 @@
     engineer: Object.freeze({ asset: 'character-art/engineer.webp' }),
     analyst: Object.freeze({ asset: 'character-art/analyst.webp' })
   });
-  const worldRoles = Object.freeze({ 1: 'explorer', 2: 'analyst', 3: 'courier', 4: 'engineer', 5: 'courier', 6: 'scout', 7: 'engineer', 8: 'scout', 9: 'reader', 10: 'engineer', 11: 'reader' });
+  const worldRoles = Object.freeze({ 1: 'explorer', 2: 'analyst', 3: 'courier', 4: 'engineer', 5: 'courier', 6: 'scout', 7: 'engineer', 8: 'scout', 9: 'reader', 10: 'engineer', 11: 'engineer', 12: 'reader' });
   const unitRoles = Object.freeze({
     2: 'reader', 3: 'courier', 4: 'scout', 5: 'engineer', 6: 'analyst', 7: 'analyst', 8: 'reader', 10: 'engineer',
     16: 'engineer', 17: 'reader', 18: 'reader', 20: 'courier',
