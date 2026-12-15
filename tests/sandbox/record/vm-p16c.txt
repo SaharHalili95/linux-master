@@ -22,7 +22,7 @@ an-vars	true	ansible-playbook vars.yml | grep msg
 an-vars-e	true	ansible-playbook vars.yml -e team=red | grep msg
 an-port	true	ansible-playbook -i ports/inventory ports/port.yml | sed -n '/^ok/,/^}/p'
 an-register	true	ansible-playbook register.yml | grep result
-an-facts	true	ansible-playbook facts.yml | sed -n '/^ok/,/^}/p'
+an-facts	true	ansible-playbook facts.yml | sed -n '/=> {/,/^}/p'
 an-setup	true	ansible web1 -m ansible.builtin.setup -a 'filter=ansible_distribution*'
 an-groups	true	ansible web1 -m ansible.builtin.debug -a "var=groups['web']"
 an-loop-1	true	ansible-playbook users.yml | grep item
