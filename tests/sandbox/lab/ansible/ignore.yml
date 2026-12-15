@@ -4,7 +4,8 @@
   become: true
   tasks:
     - name: Show web.conf
-      ansible.builtin.command: cat /etc/web.conf
+      ansible.builtin.command:
+        cmd: cat /etc/web.conf
       ignore_errors: true
     - name: Carry on
       ansible.builtin.debug:

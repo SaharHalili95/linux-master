@@ -7,12 +7,12 @@
       ansible.builtin.copy:
         content: "port=8080\n"
         dest: /etc/web.conf
-      notify: Report the new settings
+      notify: Report the change
     - name: Write /etc/motd
       ansible.builtin.copy:
         content: "Web server\n"
         dest: /etc/motd
   handlers:
-    - name: Report the new settings
+    - name: Report the change
       ansible.builtin.debug:
         msg: web.conf changed

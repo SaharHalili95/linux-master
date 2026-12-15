@@ -3,10 +3,10 @@
   hosts: web1
   gather_facts: false
   vars:
-    color: blue
+    team: blue
   vars_files:
     - vars/extra.yml
   tasks:
     - name: Print them
       ansible.builtin.debug:
-        msg: "color={{ color }} size={{ size }}"
+        msg: "{{ team }} {{ city }}"

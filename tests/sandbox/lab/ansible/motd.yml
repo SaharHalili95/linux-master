@@ -5,5 +5,5 @@
   tasks:
     - name: Write /etc/motd
       ansible.builtin.copy:
-        content: "Authorized use only\n"
+        content: "Welcome\n"
         dest: /etc/motd

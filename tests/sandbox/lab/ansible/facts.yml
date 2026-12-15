@@ -4,4 +4,4 @@
   tasks:
     - name: Print the distribution
       ansible.builtin.debug:
-        msg: "{{ inventory_hostname }} runs {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] }}"
+        msg: "{{ ansible_facts['distribution'] }}"

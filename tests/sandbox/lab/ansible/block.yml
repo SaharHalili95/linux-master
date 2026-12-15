@@ -6,14 +6,15 @@
   tasks:
     - name: Try the update
       block:
-        - name: Read the update list
-          ansible.builtin.command: cat /etc/updates.list
+        - name: Read the patch list
+          ansible.builtin.command:
+            cmd: cat /etc/patches
       rescue:
         - name: Say what failed
           ansible.builtin.debug:
-            msg: no update list
+            msg: no patch list
       always:
         - name: Write the log line
           ansible.builtin.copy:
-            content: "update checked\n"
-            dest: /etc/update.log
+            content: "checked\n"
+            dest: /etc/patch.log

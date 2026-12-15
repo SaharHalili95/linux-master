@@ -7,9 +7,9 @@
       ansible.builtin.copy:
         content: "web\n"
         dest: /etc/role
-      when: inventory_hostname in groups['web']
-    - name: Mark AlmaLinux 10
+      when: "'web' in group_names"
+    - name: Mark AlmaLinux
       ansible.builtin.copy:
-        content: "AlmaLinux 10\n"
+        content: "AlmaLinux\n"
         dest: /etc/os-note
-      when: ansible_facts['distribution'] == "AlmaLinux" and ansible_facts['distribution_major_version'] == "10"
+      when: ansible_facts['distribution'] == "AlmaLinux"

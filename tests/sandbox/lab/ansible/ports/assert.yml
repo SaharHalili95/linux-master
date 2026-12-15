@@ -5,9 +5,9 @@
   vars:
     min_port: 9000
   tasks:
-    - name: The port must be high enough
+    - name: Check the port
       ansible.builtin.assert:
         that:
           - port | int >= min_port
-        fail_msg: "port {{ port }} is too low"
-        success_msg: "port {{ port }} is fine"
+        fail_msg: port is too low
+        success_msg: port is fine

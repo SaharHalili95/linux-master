@@ -4,8 +4,12 @@
   gather_facts: false
   tasks:
     - name: Run hostname
-      ansible.builtin.command: hostname
+      ansible.builtin.command:
+        cmd: hostname
       register: result
-    - name: Show what came back
+    - name: Show the exit code
       ansible.builtin.debug:
-        msg: "rc={{ result.rc }} stdout={{ result.stdout }}"
+        var: result.rc
+    - name: Show the output
+      ansible.builtin.debug:
+        var: result.stdout

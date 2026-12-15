@@ -6,6 +6,7 @@
 # user: user
 # cwd: /home/user/ansible
 # Units 104-107. Lines run in order on one lab: the playbooks change files on the nodes, and later lines read them.
+# The lab files keep to 36 characters a line, the width of a phone screen.
 # Ansible pads headings with stars to 79 columns, so sed drops them: on a phone they would wrap into lines of stars.
 an-pb-syntax	true	ansible-playbook --syntax-check motd.yml
 an-pb-broken	true	ansible-playbook --syntax-check broken.yml
@@ -18,10 +19,10 @@ an-pb-run-1	true	ansible-playbook motd.yml | sed 's/ \*.*//' | tr -s ' '
 an-pb-run-2	true	ansible-playbook motd.yml | sed 's/ \*.*//' | tr -s ' '
 an-pb-motd-1	true	ansible web -m ansible.builtin.command -a 'cat /etc/motd' -o
 an-vars	true	ansible-playbook vars.yml | grep msg
-an-vars-e	true	ansible-playbook vars.yml -e color=red | grep msg
+an-vars-e	true	ansible-playbook vars.yml -e team=red | grep msg
 an-port	true	ansible-playbook -i ports/inventory ports/port.yml | sed -n '/^ok/,/^}/p'
-an-register	true	ansible-playbook register.yml | grep msg
-an-facts	true	ansible-playbook facts.yml | grep msg
+an-register	true	ansible-playbook register.yml | grep result
+an-facts	true	ansible-playbook facts.yml | sed -n '/^ok/,/^}/p'
 an-setup	true	ansible web1 -m ansible.builtin.setup -a 'filter=ansible_distribution*'
 an-groups	true	ansible web1 -m ansible.builtin.debug -a "var=groups['web']"
 an-loop-1	true	ansible-playbook users.yml | grep item
@@ -33,6 +34,6 @@ an-tags-list	true	ansible-playbook tags.yml --list-tasks
 an-tags-run	true	ansible-playbook tags.yml --tags motd | sed 's/ \*.*//' | grep -E '^(TASK|changed|ok)'
 an-fail	true	ansible-playbook fail.yml | sed 's/ \*.*//; s/ =>.*//' | grep -E '^(TASK|changed|ok|fatal|web|db)' | tr -s ' '
 an-ignore	true	ansible-playbook ignore.yml | sed 's/ \*.*//; s/ =>.*//' | grep -E '^(TASK|changed|ok|fatal|\.\.\.|web|db)' | tr -s ' '
-an-grep	docker exec db1 bash -c 'printf "start\nready\n" > /var/log/app.log'	ansible-playbook grep.yml | grep -E 'msg|ok=' | tr -s ' '
+an-grep	docker exec db1 bash -c 'printf "start\nready\n" > /var/log/app.log'	ansible-playbook grep.yml | grep -E 'stdout|ok=' | tr -s ' '
 an-block	true	ansible-playbook block.yml | sed 's/ \*.*//; s/ =>.*//' | grep -E '^(TASK|changed|ok|fatal|web1)' | tr -s ' '
 an-assert	true	ansible-playbook -i ports/inventory ports/assert.yml | grep -E 'msg|ok=' | tr -s ' '
