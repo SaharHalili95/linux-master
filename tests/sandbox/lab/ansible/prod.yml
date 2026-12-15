@@ -1,0 +1,19 @@
+---
+all:
+  hosts:
+    mail1:
+  children:
+    web:
+      hosts:
+        web[1:3]:
+    db:
+      hosts:
+        db1:
+    eu:
+      hosts:
+        web1:
+        db1:
+    prod:
+      children:
+        web:
+        db:

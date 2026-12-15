@@ -1,0 +1,39 @@
+# Units 100-112 (RHCE in Ansible): the GitHub Actions Ubuntu 24.04 VM is the control node, with ansible-core from Ubuntu.
+# lab/setup.sh builds the managed nodes web1, web2 and db1 (AlmaLinux 10 containers, reached over SSH as devops with sudo)
+# and the project /home/user/ansible from lab/ansible: the files the learner reads. Commands run as user, inside the project.
+# packages: ansible-core ansible python3-venv
+# before: bash lab/setup.sh
+# user: user
+# cwd: /home/user/ansible
+# Units 101-103. Lines run in order on one lab: the copy lines change /etc/motd, the git lines share a bare repository.
+an-graph	true	ansible-inventory --graph
+an-graph-prod	true	ansible-inventory -i prod.ini --graph
+an-graph-yml	true	ansible-inventory -i prod.yml --graph
+an-list-yaml	true	ansible-inventory --list --yaml
+an-hosts-all	true	ansible all --list-hosts
+an-hosts-ungrouped	true	ansible -i prod.ini ungrouped --list-hosts
+an-hosts-and	true	ansible -i prod.ini 'web:&eu' --list-hosts
+an-hosts-not	true	ansible -i prod.ini 'prod:!web3' --list-hosts
+an-hosts-or	true	ansible -i prod.ini 'db:eu' --list-hosts
+an-cfg-dump	true	ansible-config dump --only-changed
+an-cfg-view	true	ansible-config view
+an-cfg-home	true	cd ~ && ansible --version | sed -n 2p
+an-cfg-env	printf '[defaults]\ninventory = /home/user/ansible/inventory\n' > /home/user/other.cfg	ANSIBLE_CONFIG=/home/user/other.cfg ansible --version | sed -n 2p
+an-copy-id	true	ssh-copy-id devops@web1
+an-id	true	ansible web1 -m ansible.builtin.command -a id -o
+an-id-b	true	ansible web1 -b -m ansible.builtin.command -a id -o
+an-root	true	ansible web1 -u root -m ping -o
+an-cmd-pipe	true	ansible web1 -m ansible.builtin.command -a 'echo hi | tr a-z A-Z' -o
+an-shell-pipe	true	ansible web1 -m ansible.builtin.shell -a 'echo hi | tr a-z A-Z' -o
+an-sudoers	true	ansible web1 -b -m ansible.builtin.command -a 'cat /etc/sudoers.d/devops' -o
+an-copy-1	true	ansible web -b -m ansible.builtin.copy -a 'content="Managed by Ansible\n" dest=/etc/motd' | grep -E '^web|"changed"'
+an-copy-2	true	ansible web -b -m ansible.builtin.copy -a 'content="Managed by Ansible\n" dest=/etc/motd' | grep -E '^web|"changed"'
+an-motd	true	ansible web -m ansible.builtin.command -a 'cat /etc/motd' -o
+an-authkey	true	ansible web1 -m ansible.posix.authorized_key -a "user=devops key={{ lookup('file', '~/.ssh/id_ed25519.pub') }}" | grep -E '^web|"changed"'
+an-nav-version	true	ansible-navigator --version
+an-nav-run	true	ansible-navigator run site.yml | grep ok= | tr -s ' '
+an-doc-l	true	ansible-doc -l ansible.posix | cut -d' ' -f1 | head -n 5
+an-coll-list	true	ansible-galaxy collection list ansible.posix
+an-git-clone	rm -rf /srv/git /home/user/proj && git init -q --bare -b main /srv/git/ansible.git && chown -R user: /srv/git && sudo -u user -H git config --global user.name 'Dana Cohen' && sudo -u user -H git config --global user.email dana@example.com && sudo -u user -H git config --global init.defaultBranch main	cd ~ && git clone /srv/git/ansible.git proj
+an-git-add	true	cd ~/proj && cp ~/ansible/site.yml . && git add site.yml && git status --short
+an-git-push	true	cd ~/proj && git commit -q -m 'Add site.yml' && git push origin main

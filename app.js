@@ -933,7 +933,8 @@ const RENDER = {
   output(root, ex) {
     if (ex.rec) {
       const rec = RECORDED[ex.rec];
-      root.append(termBlock([[promptFor('/home/user'), rec.cmd, '?']]));
+      // A recording ran on a real machine, so ex.show names a command whose files are shown from the unit's fixture.
+      root.append(...(ex.show ? filePeeks(ex.fx, [ex.show]) : []), termBlock([[promptFor('/home/user'), rec.cmd, '?']]));
       ex.solution = rec.out;
       return outputOptions(root, rec.out, [...(ex.wrongRec || []).map(id => RECORDED[id].out), ...(ex.wrongText || [])]);
     }
