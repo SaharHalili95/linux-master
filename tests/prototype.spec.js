@@ -1004,10 +1004,12 @@ for (const pixelRatio of [1.25, 3]) test(`retina background clears its full surf
         ctx.resetTransform(); ctx.fillStyle = '#ff00ff'; ctx.fillRect(c.width - 10, c.height - 10, 10, 10);
         FIELD.tint('#ffb347');
       }, id);
+      // The test checks what the redraw clears, not how fast it comes: on a loaded CI runner the first frame after the
+      // tint arrived 0.5-5.5 s late in CI's image, and the old 1.5 s limit failed a page that cleared correctly.
       await expect.poll(() => page.evaluate(id => {
         const c = document.getElementById(id);
         return [...c.getContext('2d').getImageData(c.width - 5, c.height - 5, 1, 1).data];
-      }, id), { timeout: 1500 }).not.toEqual([255, 0, 255, 255]);
+      }, id), { timeout: 10000 }).not.toEqual([255, 0, 255, 255]);
       await expect.poll(() => page.evaluate(id => {
         const c = document.getElementById(id), m = c.getContext('2d').getTransform(), box = c.getBoundingClientRect();
         return Math.abs(m.a - c.width / box.width) < 0.000001 && Math.abs(m.d - c.height / box.height) < 0.000001;
