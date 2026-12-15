@@ -1,0 +1,7 @@
+---
+- name: Show some facts
+  hosts: all
+  tasks:
+    - name: Print the distribution
+      ansible.builtin.debug:
+        msg: "{{ ansible_facts['distribution'] }}"

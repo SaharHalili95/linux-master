@@ -1,0 +1,14 @@
+---
+- name: Create the team users
+  hosts: db1
+  become: true
+  tasks:
+    - name: Add each user
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        uid: "{{ item.uid }}"
+      loop:
+        - name: dana
+          uid: 2001
+        - name: omer
+          uid: 2002

@@ -1,0 +1,16 @@
+---
+- name: Look for errors
+  hosts: db1
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Count errors in the log
+      ansible.builtin.command:
+        cmd: grep -c error app.log
+        chdir: /var/log
+      register: hits
+      changed_when: false
+      failed_when: hits.rc > 1
+    - name: Show the count
+      ansible.builtin.debug:
+        var: hits.stdout

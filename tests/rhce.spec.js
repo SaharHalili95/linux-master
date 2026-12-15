@@ -22,7 +22,10 @@ test('the Ansible project the learner reads is the one the recordings ran @conte
   const { lab } = course();
   test.skip(!lab, 'unit 100 is not written yet');
   const files = new Map(lab().files), dir = path.join(__dirname, 'sandbox/lab/ansible');
-  for (const name of fs.readdirSync(dir)) expect(files.get(`/home/user/ansible/${name}`)?.content, name).toBe(fs.readFileSync(path.join(dir, name), 'utf8'));
+  for (const e of fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(f => f.isFile())) {
+    const name = path.relative(dir, path.join(e.parentPath, e.name));
+    expect(files.get(`/home/user/ansible/${name}`)?.content, name).toBe(fs.readFileSync(path.join(dir, name), 'utf8'));
+  }
 });
 
 test('Jinja2 and YAML keys inside Hebrew text stay one left-to-right run @content', async ({ page }) => {

@@ -1,0 +1,12 @@
+---
+- name: Show the variables
+  hosts: web1
+  gather_facts: false
+  vars:
+    team: blue
+  vars_files:
+    - vars/extra.yml
+  tasks:
+    - name: Print them
+      ansible.builtin.debug:
+        msg: "{{ team }} {{ city }}"

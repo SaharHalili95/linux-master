@@ -171,10 +171,10 @@ RHCE in Ansible (A), exam EX294. See [the design](../docs/superpowers/specs/2026
 | 101 | Inventory and configuration | INI and YAML inventories, `[group:children]`, host ranges, patterns, `ansible.cfg`, `ansible-config`, `ansible-inventory --graph` | A | 🎞 | live |
 | 102 | Reaching managed nodes | `ssh-keygen`, `ssh-copy-id`, `authorized_key`, `remote_user`, `become`, ad hoc commands | A | 🎞 | live |
 | 103 | Your tools | `ansible-navigator`, `ansible-navigator.yml`, `ansible-doc`, content collections, Git, VS Code and a development container | A | 🎞 | live |
-| 104 | First playbooks | YAML, plays and tasks, FQCN module names, `--syntax-check`, `--check`, the PLAY RECAP | A | 🎞 | planned |
-| 105 | Variables and facts | `vars`, `vars_files`, `group_vars`, `host_vars`, precedence, `register`, `debug`, `ansible_facts`, `hostvars` | A | 🎞 | planned |
-| 106 | Task control | `loop`, `when`, handlers and `notify`, tags | A | 🎞 | planned |
-| 107 | When tasks fail | `ignore_errors`, `failed_when`, `changed_when`, `block`, `rescue`, `always`, `force_handlers` | A | 🎞 | planned |
+| 104 | First playbooks | YAML, plays and tasks, FQCN module names, `--syntax-check`, `--check`, the PLAY RECAP | A | 🎞 | live |
+| 105 | Variables and facts | `vars`, `vars_files`, `group_vars`, `host_vars`, precedence, `register`, `debug`, `ansible_facts`, `hostvars` | A | 🎞 | live |
+| 106 | Task control | `loop`, `when`, handlers and `notify`, tags | A | 🎞 | live |
+| 107 | When tasks fail | `ignore_errors`, `failed_when`, `changed_when`, `block`, `rescue`, `always`, `force_handlers` | A | 🎞 | live |
 | 108 | Files and templates | `copy`, `file`, `lineinfile`, `blockinfile`, `fetch`, `stat`, Jinja2 templates | A | 🎞 | planned |
 | 109 | Ansible Vault | `ansible-vault` create, view, edit, encrypt and rekey, `--vault-id`, vaulted `group_vars` | A | 🎞 | planned |
 | 110 | Roles and content collections | role layout, `ansible-galaxy`, `requirements.yml`, RHEL system roles, import and include | A | 🎞 | planned |

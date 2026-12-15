@@ -1,0 +1,9 @@
+---
+- name: Set the message of the day
+  hosts: web
+  become: true
+  tasks:
+    - name: Write /etc/motd
+      ansible.builtin.copy:
+      content: "Welcome\n"
+        dest: /etc/motd

@@ -1,0 +1,15 @@
+---
+- name: Ask a server its name
+  hosts: web1
+  gather_facts: false
+  tasks:
+    - name: Run hostname
+      ansible.builtin.command:
+        cmd: hostname
+      register: result
+    - name: Show the exit code
+      ansible.builtin.debug:
+        var: result.rc
+    - name: Show the output
+      ansible.builtin.debug:
+        var: result.stdout

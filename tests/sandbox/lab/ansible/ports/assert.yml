@@ -1,0 +1,13 @@
+---
+- name: Check before changing
+  hosts: web
+  gather_facts: false
+  vars:
+    min_port: 9000
+  tasks:
+    - name: Check the port
+      ansible.builtin.assert:
+        that:
+          - port | int >= min_port
+        fail_msg: port is too low
+        success_msg: port is fine
