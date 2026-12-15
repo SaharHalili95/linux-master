@@ -1,0 +1,15 @@
+---
+- name: Set up web1
+  hosts: web1
+  become: true
+  tasks:
+    - name: Install tree
+      ansible.builtin.dnf:
+        name: tree
+        state: present
+      tags: packages
+    - name: Write /etc/motd
+      ansible.builtin.copy:
+        content: "Tagged\n"
+        dest: /etc/motd
+      tags: motd

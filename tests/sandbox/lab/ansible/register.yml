@@ -1,0 +1,11 @@
+---
+- name: Ask a server its name
+  hosts: web1
+  gather_facts: false
+  tasks:
+    - name: Run hostname
+      ansible.builtin.command: hostname
+      register: result
+    - name: Show what came back
+      ansible.builtin.debug:
+        msg: "rc={{ result.rc }} stdout={{ result.stdout }}"

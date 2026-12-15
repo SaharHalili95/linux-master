@@ -1,0 +1,19 @@
+---
+- name: Update with a fallback
+  hosts: web1
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Try the update
+      block:
+        - name: Read the update list
+          ansible.builtin.command: cat /etc/updates.list
+      rescue:
+        - name: Say what failed
+          ansible.builtin.debug:
+            msg: no update list
+      always:
+        - name: Write the log line
+          ansible.builtin.copy:
+            content: "update checked\n"
+            dest: /etc/update.log

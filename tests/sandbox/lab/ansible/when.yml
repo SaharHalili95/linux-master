@@ -1,0 +1,15 @@
+---
+- name: Mark the servers
+  hosts: all
+  become: true
+  tasks:
+    - name: Mark the web servers
+      ansible.builtin.copy:
+        content: "web\n"
+        dest: /etc/role
+      when: inventory_hostname in groups['web']
+    - name: Mark AlmaLinux 10
+      ansible.builtin.copy:
+        content: "AlmaLinux 10\n"
+        dest: /etc/os-note
+      when: ansible_facts['distribution'] == "AlmaLinux" and ansible_facts['distribution_major_version'] == "10"
