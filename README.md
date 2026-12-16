@@ -23,15 +23,15 @@ That goal set the technical requirements: a full course that works offline on a 
 
 - **A shell simulator written from scratch** ([`shell.js`](shell.js)): a lexer and parser for a POSIX-like command line (quotes, `|`, `&&`, `||`, `;`, redirections, globs, variables, arithmetic), an in-memory file system with modes, owners and locked directories, and 69 commands including `find`, `awk`, `sed`, `sort`, `tr` and `base64`.
 - **Answers are checked by behaviour, not by string matching.** A typed command is normalised first (flag order, merged flags like `-la`, quoting, spacing). If it still differs from the reference, both run in the simulator and the answer is accepted when the output matches. `sameOutput()` returns true, false or "can't tell" for unsupported commands, so the checker never guesses.
-- **The simulator is tested against real Linux.** A differential test runs 570 commands in the simulator and in Ubuntu 24.04 in Docker and requires identical output.
+- **The simulator is tested against real Linux.** A differential test runs 692 commands in the simulator and in Ubuntu 24.04 in Docker and requires identical output.
 - **No invented output.** Commands the simulator cannot run (package managers, `systemctl`, networking) show output recorded on real Ubuntu, AlmaLinux and openSUSE machines by [`tests/sandbox`](tests/sandbox).
-- **An adaptive coach with a knowledge model** ([`coach-model.js`](coach-model.js), [`coach-bank.js`](coach-bank.js)). Every exercise is read into the concepts it practises: commands, options, operators, globs and root causes such as paths, permissions and quoting. 97.5% of the 3,064 exercises are tagged more precisely than their unit. Every answer updates the learner's record per concept, and a wrong answer is blamed only on the words that made it wrong: the simulator replays it with one word changed at a time to find them.
-- **Fast on a phone.** The first screen paints before the course arrives: the shell simulator and all 93 units download once it is on screen. Lighthouse CI measures the course page and blocks any release that scores below 90 on performance.
+- **An adaptive coach with a knowledge model** ([`coach-model.js`](coach-model.js), [`coach-bank.js`](coach-bank.js)). Every exercise is read into the concepts it practises: commands, options, operators, globs and root causes such as paths, permissions and quoting. 99% of the 3,232 exercises are tagged more precisely than their unit. Every answer updates the learner's record per concept, and a wrong answer is blamed only on the words that made it wrong: the simulator replays it with one word changed at a time to find them.
+- **Fast on a phone.** The first screen paints before the course arrives: the shell simulator and all 97 units download once it is on screen. Lighthouse CI measures the course page and blocks any release that scores below 90 on performance.
 
 ## Features
 
-- **93 units in 10 parts, plus 6 mock exams, about 3,000 exercises,** from your first command to every LPIC-1 v5.0 objective, plus topics from RHCSA, LFCS, Linux Essentials, SUSE SCA and CompTIA Linux+. The full unit list is in [`materials/curriculum.md`](materials/curriculum.md).
-- **Six certification tracks.** Pick one and see only its units: LPIC-1 (71 units), RHCSA (56), LFCS (49), Linux Essentials (47), SUSE SCA (43) or CompTIA Linux+ (76). Progress is shared between tracks.
+- **97 units in 11 parts, plus 6 mock exams, about 3,200 exercises,** from your first command to every LPIC-1 v5.0 objective, plus topics from RHCSA, LFCS, Linux Essentials, SUSE SCA and CompTIA Linux+, and Ansible automation for RHCE. The full unit list is in [`materials/curriculum.md`](materials/curriculum.md).
+- **Six certification tracks.** Pick one and see only its units: LPIC-1 (71 units), RHCSA (56), LFCS (49), Linux Essentials (47), SUSE SCA (43) or CompTIA Linux+ (76). Progress is shared between tracks. A seventh, RHCE in Ansible, is being built: the first 4 units of the Automation part are live, with output recorded from real Ansible runs.
 - **Six mock exams,** one per certification, each with the exam's question count and pass mark. LPIC-1 has 60 questions, a 90-minute timer and a 500/800 pass mark.
 - **Lessons in the style of a language-learning app:** teach cards, multiple choice, fill-in, word tiles, "what will this print?" and live terminal tasks, with lives, streaks, daily quests and a boss at the end of each unit.
 - **A Practice tab** that brings your mistakes back and drills from a bank of about 1,100 command questions.
@@ -39,7 +39,7 @@ That goal set the technical requirements: a full course that works offline on a 
 
 ### From the first command to advanced topics
 
-Every part of the course is its own world, from The Gateway (`pwd`, `ls`, `cat`) through text processing, files and permissions, processes, networking, scripting and security, to New Frontiers with topics from other certifications. Each unit ends with a challenge, and a learner climbs through ranks as they earn XP. Below, a learner beats the last challenge of River of Text and moves on to City of Files.
+Every part of the course is its own world, from The Gateway (`pwd`, `ls`, `cat`) through text processing, files and permissions, processes, networking, scripting and security, to New Frontiers with topics from other certifications and The Command Tower, where one command configures many machines with Ansible. Each unit ends with a challenge, and a learner climbs through ranks as they earn XP. Below, a learner beats the last challenge of River of Text and moves on to City of Files.
 
 <p align="center">
   <img src="docs/screenshots/play-en.webp" width="300" alt="A learner learns tar, answers a question, runs grep in the terminal, beats the challenge, and the path moves on from River of Text to City of Files">
@@ -81,7 +81,7 @@ Plain HTML, CSS and classic scripts that share one global scope, loaded in order
 ```mermaid
 flowchart TB
   S["<b>shell.js</b><br>shell simulator, 69 commands"]
-  U["<b>units.js, parts/</b><br>93 units, 6 mock exams"] --> A
+  U["<b>units.js, parts/</b><br>97 units, 6 mock exams"] --> A
   R["<b>recorded/</b><br>real Linux output"] --> A
   D["<b>data/</b><br>practice questions"] --> A
   S --> A["<b>app.js</b><br>lessons, exams, answer checking"]
@@ -103,9 +103,9 @@ Every push runs four CI jobs, and GitHub Pages deploys only after all of them pa
 
 | Job | What it checks |
 | --- | --- |
-| **browser** | About 900 Playwright tests on 4 devices (desktop Chrome, iPhone 13 WebKit, Pixel 7, iPhone SE): lesson and game flow, the coach's knowledge model and review stages, typing checks with hundreds of generated variations, both languages, offline and update flow, layout overflow, size budget, and **axe WCAG 2.1 AA** on every screen in both languages |
-| **course** | Plays the whole course to the end in Chromium, all 10 parts and the mock exams, as 11 parallel jobs |
-| **ubuntu-answers** | Runs every correct and wrong command answer in the practice question bank on real Ubuntu 24.04 in Docker. Then the **differential test** runs 570 commands in both the simulator and Ubuntu and requires identical output, plus a safety check that none of the 190 wrong options is accepted by output |
+| **browser** | About 1,000 Playwright tests on 4 devices (desktop Chrome, iPhone 13 WebKit, Pixel 7, iPhone SE): lesson and game flow, the coach's knowledge model and review stages, typing checks with hundreds of generated variations, both languages, offline and update flow, layout overflow, size budget, **axe WCAG 2.1 AA** on every screen in both languages, and a safety check that none of the 202 wrong options the simulator can judge is accepted by its output |
+| **course** | Plays the whole course to the end in Chromium, all 11 parts and the mock exams, as 12 parallel jobs |
+| **ubuntu-answers** | Runs every correct and wrong command answer in the practice question bank on real Ubuntu 24.04 in Docker. Then the **differential test** runs 692 commands in both the simulator and Ubuntu and requires identical output |
 | **quality** | ESLint, html-validate, and Lighthouse CI with hard thresholds (performance 90, accessibility, best practices and SEO 100) |
 
 ### Bugs the tests caught
