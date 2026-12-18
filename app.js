@@ -335,8 +335,9 @@ function renderPath(append = false) {
     nodes.forEach((n, i) => {
       if (S.review && n.key === S.review.at && !unit.locked) list.append(reviewRow(OFFSETS[i % OFFSETS.length]));
       const li = el('li', 'node-row'); li.style.setProperty('--x', `${OFFSETS[i % OFFSETS.length]}px`);
-      // A mock exam is open from day one, so a learner can measure where they stand before the path gets there.
-      const state = n.lockedUnit ? 'locked' : S.done.includes(n.key) ? 'done' : n.key === current ? 'current' : n.kind === 'exam' ? 'open' : 'locked';
+      // Every built stage is open. One ahead of the current stage runs as practice, so the done marks and the current
+      // stage stay where the learner's own progress put them.
+      const state = n.lockedUnit ? 'locked' : S.done.includes(n.key) ? 'done' : n.key === current ? 'current' : 'open';
       const skipped = state === 'done' && S.skipped.includes(n.key);
       const b = el('button', `node ${n.kind} ${state}${skipped ? ' skipped' : ''}`); b.type = 'button';
       if (n.kind === 'boss' && state !== 'done') b.textContent = '$_'; else b.replaceChildren(icon(skipped ? ICONS.skipped : state === 'done' && n.kind !== 'chest' ? ICONS.done : state === 'locked' && n.kind === 'lesson' ? ICONS.lock : ICONS[n.kind]));
@@ -374,15 +375,12 @@ function reviewRow(x) {
 function openPop(anchor, n, state) {
   closePop(); SFX.tap();
   const unit = n.unit, skipped = state === 'done' && S.skipped.includes(n.key), pop = el('div', `pop ${state}`); pop.id = 'pop'; pop.setAttribute('role', 'dialog');
-  if (state === 'locked') {
-    const target = !n.lockedUnit && n.kind !== 'exam' && skipTarget(n.key);
-    if (target && target.keys.length) return skipPop(anchor, target, n.kind === 'chest' ? t('chest') : tr(n.kind === 'boss' ? unit.boss.title : unit.lessons[n.i].title), t('skipLocked'));
-    pop.append(el('h3', '', n.lockedUnit ? tr(unit.title) : t('notYet')), el('p', '', n.lockedUnit ? t('lockedUnitText') : t('notYetText')));
-  }
+  if (state === 'locked') pop.append(el('h3', '', tr(unit.title)), el('p', '', t('lockedUnitText')));
   else if (n.kind === 'chest') {
     const opened = state === 'done' && !skipped;
     pop.append(el('h3', '', opened ? t('chestOpened') : t('chest')), el('p', '', opened ? t('chestDone') : t('chestText')));
     if (state === 'current' || skipped) { const go = el('button', 'btn primary', t('chestBtn')); go.onclick = () => openChest(n.key); pop.append(go); }
+    else if (state === 'open') pop.append(el('p', 'pop-lead', t('chestAhead')));
   } else if (n.kind === 'exam') {
     const x = unit.exam;
     pop.append(el('h3', '', tr(unit.title)), el('p', '', t('examInfo', x.count, x.minutes, Math.round(x.pass * 100))));
@@ -396,11 +394,19 @@ function openPop(anchor, n, state) {
       if (story && mission?.total) story.append(el('p', 'story-mission-progress', t('missionProgress', mission.completed, mission.total)));
     }
     const title = tr(n.kind === 'boss' ? unit.boss.title : unit.lessons[n.i].title);
+    const ahead = state === 'open';
     pop.append(el('h3', '', title), el('p', '', skipped ? t('skippedText') : n.kind === 'boss' ? tr(unit.boss.intro || unit.boss.text) : t('lessonOf', n.i + 1, unit.lessons.length)));
-    const go = el('button', 'btn primary', skipped ? t('learnIt') : state === 'done' ? t('again') : n.kind === 'boss' ? t('toBoss') : t('startXp'));
-    go.onclick = () => { closePop(); syncLives(); if (S.lives === 0 && (state !== 'done' || skipped)) return openLives(); n.kind === 'boss' ? startBoss(unit, n.key) : startLesson(n.key, withFixture(unit, unit.lessons[n.i].exercises), { title, replay: state === 'done' && !skipped }); };
+    if (ahead) pop.append(el('p', 'pop-lead', t('aheadText')));
+    const go = el('button', 'btn primary', ahead ? t('aheadBtn') : skipped ? t('learnIt') : state === 'done' ? t('again') : n.kind === 'boss' ? t('toBoss') : t('startXp'));
+    go.onclick = () => {
+      closePop(); syncLives(); if (S.lives === 0 && (state === 'current' || skipped)) return openLives();
+      const opts = ahead ? { practice: true } : { replay: state === 'done' && !skipped };
+      n.kind === 'boss' ? startBoss(unit, n.key, opts) : startLesson(n.key, withFixture(unit, unit.lessons[n.i].exercises), { title, ...opts });
+    };
     pop.append(go);
   }
+  const jump = state === 'open' && n.kind !== 'exam' && skipTarget(n.key);
+  if (jump && jump.keys.length) { const b = el('button', 'btn ghost', t('skipHere')); b.onclick = () => { closePop(); skipPop(anchor, jump, n.kind === 'chest' ? t('chest') : tr(n.kind === 'boss' ? unit.boss.title : unit.lessons[n.i].title)); }; pop.append(b); }
   showPop(anchor, pop);
 }
 function showPop(anchor, pop) {
@@ -443,10 +449,10 @@ function startLesson(key, exercises, opts = {}) {
   $('exBody').textContent = t('lessonLoading');
   shellLoad.then(() => { if (L === lesson) next(); }, () => { if (L === lesson) { closeOverlays(); toast(t('lessonFailed')); } });
 }
-function startBoss(unit, key) {
-  if (unit.boss.exercises) return startLesson(key, withFixture(unit, unit.boss.exercises), { boss: true });
+function startBoss(unit, key, opts = {}) {
+  if (unit.boss.exercises) return startLesson(key, withFixture(unit, unit.boss.exercises), { boss: true, ...opts });
   const boss = bossFixture();
-  startLesson(key, [{ type: 'boss', prompt: unit.boss.text(boss.hideIn), boss }], { boss: true });
+  startLesson(key, [{ type: 'boss', prompt: unit.boss.text(boss.hideIn), boss }], { boss: true, ...opts });
 }
 // A mock exam draws questions from every unit tagged for the exam. It first takes one question per objective tag
 // (L101.1, E013.2, C1.3 ...) so every objective is asked, then fills up at random. No teach cards and no live terminals.
@@ -494,11 +500,10 @@ function startSkip(to) {
   const target = skipTarget(to);
   closePop(); startLesson(`skip-${target.part}`, buildSkip(target.units, target.count, target.keys), { exam: { pass: SKIP_PASS, skip: target }, results: [] });
 }
-function skipPop(anchor, target, name, lead = '') {
+function skipPop(anchor, target, name) {
   const pop = el('div', 'pop jump'); pop.id = 'pop'; pop.setAttribute('role', 'dialog');
   const go = el('button', 'btn primary', t('skipStart')); go.onclick = () => startSkip(target.to);
   pop.append(el('h3', '', t('skipTitle', name)));
-  if (lead) pop.append(el('p', 'pop-lead', lead));
   pop.append(el('p', '', t('skipInfo', target.count, Math.round(SKIP_PASS * 100))), go);
   showPop(anchor, pop);
 }
@@ -1199,7 +1204,7 @@ function finishLesson() {
   const rankBefore = rankOf(S.xp).level, wasDone = S.done.includes(L.key);
   const missionUnit = unitOfKey(L.key), beforeMission = !L.opts.practice && window.GameProgress?.mission(missionUnit, S.done, unitNodes);
   const perfect = L.mistakes === 0 && !L.matchMiss, secs = Math.round((Date.now() - L.start) / 1000);
-  const xp = L.opts.boss ? 25 : L.opts.replay || L.opts.practice ? 5 : 10 + (perfect ? 5 : 0);
+  const xp = L.opts.practice || L.opts.replay ? 5 : L.opts.boss ? 25 : 10 + (perfect ? 5 : 0);
   const firstToday = S.lastDay !== dayKey();
   if (firstToday) { S.streak = S.lastDay === dayKey(-1) ? S.streak + 1 : 1; S.lastDay = dayKey(); }
   if (!S.days.includes(dayKey())) S.days = [...S.days, dayKey()].slice(-30);

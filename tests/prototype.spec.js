@@ -1257,7 +1257,7 @@ test('a failed jump test changes nothing, names what to review, and the retry as
   await expect(page.locator('#endAlt')).toBeHidden();
 });
 
-test('any closed stage offers a jump: the test asks only about the stages before it, and passing opens that stage', async ({ page }) => {
+test('any stage ahead offers a jump: the test asks only about the stages before it, and passing opens that stage', async ({ page }) => {
   await freshCourse(page);
   // The stage right after the current one skips a single lesson, so the test is short and asks only about that lesson.
   const near = await page.evaluate(() => { const x = skipTarget('L1'), own = COURSE[0].lessons[0].exercises.map(ex => tr(ex.prompt)); const qs = buildSkip(x.units, x.count, x.keys); return { keys: x.keys, count: x.count, n: qs.length, foreign: qs.filter(q => !own.includes(tr(q.prompt))).length }; });
@@ -1269,10 +1269,10 @@ test('any closed stage offers a jump: the test asks only about the stages before
   const key = await page.evaluate(() => unitNodes(COURSE.filter(u => inTrack(u) && !u.locked)[1])[3].key);
   const target = await page.evaluate(k => { const x = skipTarget(k); return { keys: x.keys, count: x.count }; }, key);
   expect(target.keys.length).toBe(9);
-  const node = page.locator('.node.locked').nth(8);
+  const node = page.locator('.node.open:not(.exam)').nth(8);
   await node.click();
+  await page.click('#pop .btn.ghost');
   await expect(page.locator('#pop.jump')).toContainText(String(target.count));
-  await expect(page.locator('#pop .pop-lead')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('#pop .btn.primary').click();
   while (await page.locator('#lesson').isVisible()) await solve(page);
@@ -1285,6 +1285,44 @@ test('any closed stage offers a jump: the test asks only about the stages before
   expect(state.xp).toBe(30);
   await expect(page.locator('.node.current')).toHaveAttribute('aria-label', await page.evaluate(k => { const u = unitOfKey(k); return t('lessonN', 3, tr(u.lessons[2].title)); }, key));
   await expect(page.locator('.node.current')).toBeInViewport();
+});
+
+test('every built stage is open; one ahead runs as practice and leaves the done marks and the current stage alone', async ({ page }) => {
+  await freshCourse(page);
+  await page.evaluate(() => { S.done = ['L0']; save(); renderPath(); });
+  const current = await page.locator('.node.current').getAttribute('aria-label');
+  expect(await page.locator('.node.done').count()).toBe(1);
+  expect(await page.evaluate(() => [...document.querySelectorAll('.node.locked')].every(b => b.closest('.region').querySelector('.unit-banner.locked')))).toBe(true);
+  const ahead = page.locator('.node.open.lesson').nth(4);
+  await ahead.click();
+  await expect(page.locator('#pop .pop-lead')).toHaveText(await page.evaluate(() => t('aheadText')));
+  await expect(page.locator('#pop .btn.primary')).toHaveText(await page.evaluate(() => t('aheadBtn')));
+  await expect(page.locator('#pop .btn.ghost')).toBeVisible();
+  const before = await page.evaluate(() => ({ xp: S.xp, lives: S.lives }));
+  await page.click('#pop .btn.primary');
+  expect(await page.evaluate(() => L.opts.practice)).toBe(true);
+  while (await page.locator('#lesson').isVisible()) await solve(page);
+  await expect(page.locator('#end')).toBeVisible();
+  await page.click('#endBtn');
+  await page.click('#streakBtn');
+  const after = await page.evaluate(() => ({ done: S.done, skipped: S.skipped, xp: S.xp, lives: S.lives }));
+  expect(after.done).toEqual(['L0']);
+  expect(after.skipped).toEqual([]);
+  expect(after.xp - before.xp).toBe(5);
+  expect(after.lives).toBe(before.lives);
+  await expect(page.locator('.node.current')).toHaveAttribute('aria-label', current);
+  expect(await page.locator('.node.done').count()).toBe(1);
+  // A boss ahead is practice too, so it pays the practice 5 XP and marks nothing; a chest ahead stays shut.
+  await page.locator('.node.open.boss').first().click();
+  await expect(page.locator('#pop .pop-lead')).toBeVisible();
+  await page.click('#pop .btn.primary');
+  expect(await page.evaluate(() => L.opts.practice && L.opts.boss)).toBe(true);
+  page.once('dialog', d => d.accept());
+  await page.click('#quitBtn');
+  await page.locator('.node.open.chest').first().click();
+  await expect(page.locator('#pop .btn.primary')).toHaveCount(0);
+  await expect(page.locator('#pop .pop-lead')).toHaveText(await page.evaluate(() => t('chestAhead')));
+  expect(await page.evaluate(() => S.done)).toEqual(['L0']);
 });
 
 test('a jump test covers every skipped unit of the chosen track, with live terminals, and its mark survives a sync', async ({ page }) => {
