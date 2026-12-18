@@ -1297,7 +1297,8 @@ test('every built stage is open; one ahead runs as practice and leaves the done 
   await ahead.click();
   await expect(page.locator('#pop .pop-lead')).toHaveText(await page.evaluate(() => t('aheadText')));
   await expect(page.locator('#pop .btn.primary')).toHaveText(await page.evaluate(() => t('aheadBtn')));
-  await expect(page.locator('#pop .btn.ghost')).toBeVisible();
+  await expect(page.locator('#pop .btn.ghost')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.querySelector('#pop .btn.ghost').getBoundingClientRect().bottom <= document.querySelector('.tabbar').getBoundingClientRect().top)).toBe(true);
   const before = await page.evaluate(() => ({ xp: S.xp, lives: S.lives }));
   await page.click('#pop .btn.primary');
   expect(await page.evaluate(() => L.opts.practice)).toBe(true);

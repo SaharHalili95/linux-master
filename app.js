@@ -414,7 +414,7 @@ function showPop(anchor, pop) {
   anchor.parentElement.append(pop); anchor.parentElement.classList.add('open'); anchor.closest('.region')?.classList.add('popped');
   requestAnimationFrame(() => {
     if (!pop.isConnected) return;
-    const action = pop.querySelector('.btn.primary'), nav = document.querySelector('.tabbar');
+    const action = [...pop.querySelectorAll('.btn')].at(-1), nav = document.querySelector('.tabbar');
     if (!action || !nav) return;
     const overlap = action.getBoundingClientRect().bottom - nav.getBoundingClientRect().top + 12;
     if (overlap > 0) scrollBy({ top: overlap, behavior: 'instant' });
